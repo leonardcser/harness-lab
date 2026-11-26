@@ -1,0 +1,184 @@
+---
+import Base from "../../layouts/Base.astro";
+import Results from "../../suite/Results.svelte";
+import CopyLink from "../../ui/CopyLink.svelte";
+import PageHead from "../../ui/PageHead.svelte";
+import { href } from "../../lib/route";
+import { SUITE_REPO } from "../../lib/site";
+import {
+  AGENTS,
+  CASES,
+  PERMALINK,
+  RUN_DATE,
+  GRADED,
+  index,
+  LEVELS,
+  SUITE,
+  summaryOf,
+} from "../../suite/suite";
+
+// A frozen copy of this page, at suite/runs/ID/, says when a newer run exists.
+const archived = `(() => {
+  if (!location.pathname.includes("/suite/runs/")) return;
+  fetch(${JSON.stringify(`${href("suite")}runs.json`)})
+    .then((r) => r.json())
+    .then(({ latest }) => {
+      if (latest !== ${JSON.stringify(SUITE.id)})
+        document.getElementById("archived").hidden = false;
+    })
+    .catch(() => {});
+})();`;
+
+const chip =
+  "flex min-h-9 cursor-pointer items-center gap-1.5 text-muted select-none hover:text-fg has-checked:text-fg";
+
+// The first or last of a list is the one without a rule beside it. An agent
+// hidden by the filter leaves the next shown one in that place, so each agent
+// has a rule for when everything before it, or after it, is hidden.
+const hidden = (ids: string[]) =>
+  "html" + ids.map((id) => `[data-hide~="${id}"]`).join("");
+const edges = AGENTS.flatMap((id, n) => [
+  // In the tables of agents, a hidden agent keeps its column but with no
+  // width, so that rows that span every column keep spanning the same
+  // columns. Its cells stay, empty, in that column.
+  `html[data-hide~="${id}"] col[data-col="${id}"]{width:0!important}`,
+  `html[data-hide~="${id}"] :is(.head,.body) :is(td,th)[data-harness="${id}"]{display:table-cell!important;visibility:hidden;overflow:hidden;padding:0}`,
+  `${hidden(AGENTS.slice(0, n))} .evidence ul>li[data-harness="${id}"]{border-top-width:0}`,
+  `${hidden(AGENTS.slice(n + 1))} .summary tbody[data-harness="${id}"]>tr:first-child:not([data-open]){border-bottom-width:0}`,
+]).join("");
+
+// Sizes that follow the shown agents, set before the content so that it
+// paints right: how many agents show, which sets the columns and the width of
+// the tables, and the most of each count, which fills its bar.
+const counts = Object.fromEntries(
+  AGENTS.map((agent) => [agent, summaryOf(agent, index(SUITE.rows)).count]),
+);
+const early = `(() => {
+  const agents = ${JSON.stringify(counts)};
+  const sync = () => {
+    const root = document.documentElement;
+    const hide = (root.dataset.hide ?? "").split(" ");
+    const shown = Object.keys(agents).filter((a) => !hide.includes(a));
+    root.style.setProperty("--shown", shown.length);
+    for (const tone of ["fail", "gap", "pass", "unsupported"])
+      root.style.setProperty("--most-" + tone, Math.max(1, ...shown.map((a) => agents[a][tone])));
+  };
+  sync();
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-hide"] });
+})();`;
+---
+
+<Base study="suite" page="">
+  <script is:inline set:html={early}></script>
+  <style is:inline set:html={edges}></style>
+  <!-- The reader's filters, in the bar of the study's pages. -->
+  <div
+    slot="toolbar"
+    class="flex items-center gap-x-2 text-xs max-[375px]:gap-x-1 sm:gap-x-4 sm:text-sm"
+    role="group"
+    aria-label="Show"
+    data-suite-filters
+  >
+    <!-- The area in view; picking one goes there. -->
+    <label class="relative flex min-h-9 items-center text-fg">
+      <span class="sr-only">Area</span>
+      <select
+        class="max-w-44 cursor-pointer appearance-none truncate bg-transparent pr-4 [field-sizing:content] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:max-w-56"
+        autocomplete="off"
+        data-areas
+      >
+        <option value="" disabled selected>
+          Areas
+        </option>
+        {SUITE.spec.map((area) => (
+          <option value={area.number}>
+            {area.number} {area.title}
+          </option>
+        ))}
+      </select>
+      <span
+        class="pointer-events-none absolute right-0 text-[10px] text-muted"
+        aria-hidden="true"
+      >
+        ▾
+      </span>
+    </label>
+    <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
+    {LEVELS.map(({ level }) => (
+      <label class={chip}>
+        <input
+          type="checkbox"
+          class="check"
+          autocomplete="off"
+          checked={GRADED.includes(level)}
+          data-level={level}
+          data-graded={GRADED.includes(level) ? "" : undefined}
+        />
+        {level}
+      </label>
+    ))}
+    <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
+    <label class={chip} title="Show only checks where agents differ">
+      <input type="checkbox" class="check" autocomplete="off" data-differs />
+      diff
+    </label>
+  </div>
+  <p
+    id="archived"
+    class="mb-8 border-l-2 border-gap py-1 pl-3 text-sm text-muted"
+    hidden
+  >
+    This is the run of {RUN_DATE}. A newer run exists.{" "}
+    <a class="link" href={href("suite")}>
+      See the latest results
+    </a>
+    .
+  </p>
+  <script is:inline set:html={archived}></script>
+  <PageHead study="suite">
+    The suite plays the model and the tools, adds faults, and watches what each
+    agent sends and runs. Each row is a case of the
+    <!-- prettier-ignore -->
+    <span><a class="link" href={`${SUITE_REPO}/blob/main/SPEC.md`}>spec</a>. <a class="link" href={href("suite", "methodology")}>How it works</a>.</span>
+    <Fragment slot="facts">
+      <span class="flex items-center gap-2">
+        Run of {RUN_DATE}
+        <CopyLink
+          client:idle
+          href={PERMALINK}
+          title="Copy a permanent link to this run, which never changes"
+        />
+      </span>
+      <span>{AGENTS.length} agents</span>
+      <span>{CASES.toLocaleString("en")} cases</span>
+    </Fragment>
+  </PageHead>
+  <Results />
+  <script>
+    import "../../suite/client.ts";
+  </script>
+</Base>
+
+<style is:global>
+  .results [data-off] {
+    display: none !important;
+  }
+  .results .evidence {
+    display: none;
+  }
+  .results .variant[data-open] + .evidence {
+    display: table-row;
+  }
+  .results .variant[data-open] .chevron {
+    rotate: 90deg;
+  }
+  .results .summary .detail {
+    display: none;
+  }
+  .results .summary tr[data-open] + .detail {
+    display: table-row;
+  }
+  .results .summary tbody:last-child > tr:first-child:not([data-open]) {
+    border-bottom-width: 0;
+  }
+</style>

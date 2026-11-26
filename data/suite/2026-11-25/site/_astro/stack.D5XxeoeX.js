@@ -1,0 +1,1 @@
+var e=`total`,t=(t,n=e)=>n===`total`?t.pieces.reduce((e,t)=>e+t.value,0):t.pieces.find(e=>e.part===n)?.value??0;function n(n,r=e){return[...n].sort((e,n)=>t(e,r)-t(n,r))}export{n,t as r,e as t};

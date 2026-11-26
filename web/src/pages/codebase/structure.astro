@@ -1,0 +1,46 @@
+---
+import Base from "../../layouts/Base.astro";
+import Distribution from "../../codebase/figures/Distribution.svelte";
+import Folders from "../../codebase/figures/Folders.svelte";
+import Trend from "../../codebase/figures/Trend.svelte";
+import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
+import { languageStats } from "../../codebase/colors";
+import { details, harnesses } from "../../codebase/data";
+import { distribution, snapshotTrack } from "../../codebase/model";
+
+const more = await details();
+const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
+---
+
+<Base study="codebase" page="structure">
+  <ViewToggles slot="toolbar" client:load />
+  <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+    <Folders
+      client:load
+      harnesses={full.map((h) => ({
+        id: h.id,
+        tree: h.tree,
+        stats: languageStats(h.languages),
+      }))}
+    />
+    <Trend
+      client:idle
+      title="Source files"
+      format="count"
+      tracks={harnesses.map((h) => snapshotTrack(h, (s) => s.files))}
+    />
+    <Trend
+      client:idle
+      title="Files over 1,000 lines"
+      format="count"
+      tracks={harnesses.map((h) => snapshotTrack(h, (s) => s.large))}
+    />
+    <Distribution
+      client:idle
+      title="Lines per file"
+      scale="lines"
+      wide
+      series={full.map((h) => distribution(h.id, h.sizes.files))}
+    />
+  </div>
+</Base>

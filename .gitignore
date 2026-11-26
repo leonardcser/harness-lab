@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+node_modules/
+# The clones of the harnesses
+.cache/
+web/dist/
+web/.astro/
+web/.svelte-check/
+web/src/data/
+web/public/og.png
+web/public/og/

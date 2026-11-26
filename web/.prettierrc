@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    "prettier-plugin-astro",
+    "prettier-plugin-svelte",
+    "prettier-plugin-tailwindcss"
+  ],
+  "overrides": [
+    { "files": "*.svelte", "options": { "parser": "svelte" } },
+    { "files": "*.astro", "options": { "parser": "astro" } }
+  ],
+  "tailwindStylesheet": "./src/app.css"
+}

@@ -1,0 +1,167 @@
+@import "tailwindcss" source("./");
+
+/* The fonts, which index.html preloads. Text waits for them rather than
+   painting in a fallback and swapping. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-display: block;
+  font-weight: 500;
+  src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-display: block;
+  font-weight: 600;
+  src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url("../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --fg: #1f1f1e;
+  --muted: #63625d;
+  --faint: #75746f;
+  --line: #e9e8e4;
+  --soft: #f2f1ee;
+  --bar: #4a4a47;
+  --accent: #2170cc;
+  /* Each harness's brand color for lines and marks, adjusted to stay
+     distinct and visible. Names stay in the text color, as some brand colors
+     are too light for text. */
+  --h-claude-code: #d97757;
+  --h-codex: #1f1f1e;
+  --h-fx: #868580;
+  --h-omp: #8b5cf6;
+  --h-opencode: #4f69dd;
+  --h-pi: #d29a2e;
+  --h-smelt: #c4321f;
+  /* Categorical slots, in fixed order. Neighbors stay distinct with color
+     vision deficiency on this surface. */
+  --c1: #2a78d6;
+  --c2: #d2593a;
+  --c3: #1b9e8a;
+  --c4: #8a63d2;
+  --c5: #d29a2e;
+  --c6: #c24f8e;
+  --other: #a6a49e;
+  --none: #d6d4ce;
+  /* States: a line added, removed or deleted; a check passed; a gap. */
+  --added: #1b9e8a;
+  --remove: #b3261e;
+  --pass: #2b7a47;
+  --gap: #976100;
+  /* Tool call kinds. */
+  --kind-shell: #8a8984;
+  --kind-read: #2a78d6;
+  --kind-search: #1b9e8a;
+  --kind-edit: #d29a2e;
+  --kind-write: #8a63d2;
+}
+
+:root,
+.dark {
+  /* What a harness writes or does once, at its first launch. Stripes of the
+     bar color, so it reads as extra to the bar. */
+  --first-launch: repeating-linear-gradient(
+    135deg,
+    var(--bar) 0 1.5px,
+    transparent 1.5px 4px
+  );
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #161615;
+  --fg: #d9d8d3;
+  --muted: #a5a49e;
+  --faint: #87867f;
+  --line: #2a2a28;
+  --soft: #1f1f1d;
+  --bar: #a9a8a2;
+  --accent: #5a9be8;
+  --h-claude-code: #e3896b;
+  --h-codex: #cfcec8;
+  --h-fx: #8a8984;
+  --h-omp: #a78bfa;
+  --h-opencode: #7189f8;
+  --h-pi: #f1be58;
+  --h-smelt: #ef5f4b;
+  --c1: #4a8ad8;
+  --c2: #e06a48;
+  --c3: #26a08c;
+  --c4: #9478dc;
+  --c5: #bb8b2c;
+  --c6: #d0679f;
+  --other: #6f6e69;
+  --none: #3a3a37;
+  --added: #26a08c;
+  --remove: #d9695d;
+  --pass: #6cbf88;
+  --gap: #d4a24a;
+  --kind-shell: #6f6e69;
+  --kind-read: #5a9be8;
+  --kind-search: #3cb8a3;
+  --kind-edit: #e9b552;
+  --kind-write: #a88be6;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-bar: var(--bar);
+  --color-accent: var(--accent);
+  --color-added: var(--added);
+  --color-remove: var(--remove);
+  --color-pass: var(--pass);
+  --color-gap: var(--gap);
+}
+
+/* A checkbox in the square language of the marks: an outline, filled with an
+   inset square when checked. */
+@utility check {
+  @apply size-3 shrink-0 cursor-pointer appearance-none border border-faint transition-colors checked:border-fg checked:bg-fg checked:shadow-[inset_0_0_0_2px_var(--color-bg)] hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50;
+}
+
+@utility link {
+  @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
+}
+
+html {
+  /* A scrollbar that appears must not change the width charts measure. */
+  scrollbar-gutter: stable;
+  /* --chrome, the height of the header, comes from the layout. */
+  scroll-padding-top: calc(var(--chrome) + 1rem);
+}
+
+body {
+  @apply bg-bg font-sans text-fg antialiased;
+  font-variant-numeric: tabular-nums;
+}

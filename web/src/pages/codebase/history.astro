@@ -1,0 +1,35 @@
+---
+import Base from "../../layouts/Base.astro";
+import AgeAreas from "../../codebase/figures/AgeAreas.svelte";
+import Churn from "../../codebase/figures/Churn.svelte";
+import Trend from "../../codebase/figures/Trend.svelte";
+import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
+import { details, harnesses } from "../../codebase/data";
+import { oldTrack, ranked } from "../../codebase/model";
+
+const more = await details();
+const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
+---
+
+<Base study="codebase" page="history">
+  <ViewToggles slot="toolbar" client:load />
+  <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+    <Trend
+      client:load
+      wide
+      title="Lines older than 90 days"
+      format="share"
+      tracks={full.map(oldTrack)}
+    />
+    <AgeAreas
+      client:idle
+      harnesses={full.map((h) => ({ id: h.id, ages: h.ages }))}
+    />
+    <Churn
+      harnesses={full.map((h) => ({
+        id: h.id,
+        churn: ranked(h.churn).slice(0, 8),
+      }))}
+    />
+  </div>
+</Base>

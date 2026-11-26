@@ -1,0 +1,421 @@
+---
+// The resource use of coding agents, measured on the same scripted work.
+import Bar from "../../bench/figures/Bar.svelte";
+import Idle from "../../bench/figures/Idle.svelte";
+import Parts from "../../bench/figures/Parts.svelte";
+import Task from "../../bench/figures/Task.svelte";
+import Trend from "../../bench/figures/Trend.svelte";
+import CopyLink from "../../ui/CopyLink.svelte";
+import {
+  FIRST_LAUNCH_FILES,
+  GROWTH,
+  IDLE,
+  INSTALL,
+  INSTALL_PIECES,
+  MEMORY,
+  RENDER,
+  SESSION,
+  STARTUP,
+  TIMERS,
+} from "../../bench/findings";
+import {
+  CLOCK_GHZ,
+  PERMALINK,
+  RUN,
+  RUN_DATE,
+  RUN_ID,
+  agentsOf,
+  marks,
+  pick,
+  point,
+  rows,
+  series,
+  sortSeries,
+  taskRate,
+} from "../../bench/data";
+import { overview, repeats } from "../../bench/measures";
+import {
+  idleRows,
+  installRows,
+  memoryRows,
+  sessionRows,
+  taskRows,
+} from "../../bench/splits";
+import Overview from "../../bench/Overview.svelte";
+import Why from "../../bench/Why.svelte";
+import { releaseUrl, repoOf, type Agent } from "../../bench/agents";
+import Base from "../../layouts/Base.astro";
+import { sortStack } from "../../lib/stack";
+import { count, minutes } from "../../lib/format";
+import { href } from "../../lib/route";
+import { SITE_PATH } from "../../lib/site";
+import PageHead from "../../ui/PageHead.svelte";
+import Section from "../../ui/Section.svelte";
+import { versionOf } from "../../bench/data";
+
+const { summary, manifest } = RUN;
+const agents = agentsOf(manifest);
+const startup = pick(summary, "startup", "tui", 0);
+const cold = pick(summary, "start-memory", "headless", 0);
+const rate = taskRate(summary);
+const tui = pick(summary, "task", "tui", rate);
+const headless = pick(summary, "task", "headless", rate);
+const growth = pick(summary, "long-session", "tui", 1000);
+const retention = pick(summary, "new-sessions", "tui", 1000);
+const idle = pick(summary, "idle", "tui", 1000);
+const turns = Math.max(0, ...[...growth.values()].map((g) => g.turns));
+const sessions = Math.max(0, ...[...retention.values()].map((g) => g.turns));
+const rates = [
+  ...new Set(
+    summary.groups
+      .filter((g) => g.question === "task" && g.frontend === "tui")
+      .map((g) => g.rate),
+  ),
+].sort((a, b) => a - b);
+const byRate = sortSeries(
+  agents.map((agent) => ({
+    id: agent,
+    points: rates.flatMap((rate) => {
+      const stat = pick(summary, "task", "tui", rate).get(agent)?.metrics
+        .active_cpu_percent;
+      return stat ? [point(rate, stat)] : [];
+    }),
+  })),
+);
+const lastIdle = marks(idle.values(), "idle_pss_bytes_after_").at(-1) ?? 0;
+const startupRows = rows(startup, "input_ready_seconds");
+const install = sortStack(
+  installRows(manifest, INSTALL_PIECES, startup, FIRST_LAUNCH_FILES),
+);
+const task = sortStack(taskRows(tui, headless));
+const memory = sortStack(memoryRows(idle, lastIdle));
+const session = sortStack(sessionRows(growth, turns));
+const growthSeries = series(growth, "cpu_seconds_per_turn_");
+/** The same workload for every agent, so any group has it. */
+const text = [...growth.values()]
+  .map((g) => g.metrics[`session_text_bytes_after_${turns}`]?.median)
+  .find((v) => v !== undefined);
+const idleRate = idleRows(idle);
+/** The quits of each agent, in the order that a session reaches them. */
+const quits = [
+  { label: "at start", groups: startup },
+  { label: "after the task", groups: tui },
+  { label: `after ${turns} turns`, groups: growth },
+];
+const quitSeries = sortSeries(
+  agents.map((agent) => ({
+    id: agent,
+    points: quits.flatMap(({ groups }, x) => {
+      const stat = groups.get(agent)?.metrics.quit_seconds;
+      return stat ? [point(x, stat)] : [];
+    }),
+  })),
+);
+const { fewest, most } = repeats(RUN);
+const runs = fewest === most ? `${most}` : `${fewest} to ${most}`;
+const machine = `${manifest.machine.cpu.replace(/ \d+-Core Processor$/, "")} at ${CLOCK_GHZ} GHz`;
+const ZONES = [
+  { from: 0.01, label: "feels instant" },
+  { from: 0.1, label: "noticeable" },
+  { from: 1, label: "waiting" },
+];
+const MIB = 2 ** 20;
+const table = {
+  groups: overview(RUN),
+  agents: agents.map((id) => ({
+    id,
+    version: versionOf(manifest, id),
+    repo: repoOf(id as Agent),
+    release: releaseUrl(id as Agent, versionOf(manifest, id)),
+  })),
+};
+
+// A frozen copy of this page, at bench/runs/ID/, says when a newer run exists.
+const archived = `(() => {
+  if (!location.pathname.includes("/bench/runs/")) return;
+  fetch(${JSON.stringify(`${SITE_PATH}bench/runs.json`)})
+    .then((r) => r.json())
+    .then(({ latest }) => {
+      if (latest !== ${JSON.stringify(RUN_ID)})
+        document.getElementById("archived").hidden = false;
+    })
+    .catch(() => {});
+})();`;
+---
+
+<Base study="bench">
+  <p
+    id="archived"
+    class="mb-8 border-l-2 border-gap py-1 pl-3 text-sm text-muted"
+    hidden
+  >
+    This is the run of {RUN_DATE}. A newer run exists.{" "}
+    <a class="link" href={href("bench")}>
+      See the latest results
+    </a>
+    .
+  </p>
+  <script is:inline set:html={archived}></script>
+  <PageHead study="bench">
+    Every agent does the same scripted work in the same container, on 2 reserved
+    cores and 4 GiB. Lower is better.{" "}
+    <a class="link" href={href("bench", "methodology")}>
+      How it works
+    </a>
+    {"."}
+    <Fragment slot="facts">
+      <span class="flex items-center gap-2">
+        Run of {RUN_DATE}
+        <CopyLink
+          client:idle
+          href={PERMALINK}
+          title="Copy a permanent link to this run, which never changes"
+        />
+      </span>
+      <span>{agents.length} agents</span>
+      <span>
+        {count(summary.planned)} cases, {runs} runs each
+      </span>
+      <span>{machine}</span>
+    </Fragment>
+  </PageHead>
+
+  <Section
+    title="Overview"
+    description="The median of each question. Blue marks a lead: all the agent's runs beat all runs of the next agent by at least 10%. Agents with as many leads share a rank. Click a column to sort."
+    wide
+  >
+    <Overview client:load {...table} />
+    <p class="mt-6 text-xs leading-relaxed text-muted">
+      The agents do not all do the same things, and an agent with fewer features
+      can cost less.{" "}
+      <a href={href("bench", "agents")} class="link">
+        Compare their features
+      </a>
+      .
+    </p>
+  </Section>
+
+  <Section
+    title="Start"
+    description="How fast each agent starts, and how much memory and disk it needs."
+  >
+    <div class="grid grid-cols-1 gap-x-(--gap-x) gap-y-(--gap-y) [--gap-x:--spacing(10)] [--gap-y:--spacing(12)] xl:grid-cols-2">
+      <Bar
+        client:load
+        title="TUI startup"
+        note="Time from launch until a typed key shows on screen. Bare command, settings in config, and the opencode and codex servers already running. Log scale."
+        rows={startupRows}
+        first={rows(startup, "first_launch_seconds")}
+        unit="seconds"
+        zones={ZONES}
+      />
+      <!-- Both columns wide, with the rule under the startup chart only. -->
+      <div class="-mt-(--gap-y) xl:col-span-2 xl:row-start-2">
+        <Why
+          topic={STARTUP}
+          rows={startupRows}
+          rule="xl:w-[calc(50%-var(--gap-x)/2)]"
+        />
+      </div>
+      <div class="xl:col-start-2 xl:row-start-1">
+        <Bar
+          client:load
+          title="Headless first response"
+          note="Time from launch until the first request to the model, with settings as flags. Log scale."
+          rows={rows(headless, "first_request_seconds")}
+          unit="seconds"
+          aligned
+        />
+      </div>
+      <Bar
+        client:idle
+        title="Memory at start"
+        note="Memory once settled after the first request, with a cold file cache."
+        rows={rows(cold, "pss_bytes")}
+        unit="bytes"
+      />
+      <div class="xl:col-span-2">
+        <Parts
+          client:idle
+          title="Install size"
+          note="Disk space of the official install. For pi, this includes Node.js. Hover a part for its files."
+          rows={install}
+          parts="install"
+        >
+          <Why slot="more" topic={INSTALL} rows={install} />
+        </Parts>
+      </div>
+    </div>
+  </Section>
+
+  <Section
+    title="A coding task"
+    description={`One task with 24 tool calls. The model streams ${rate} tokens per second.`}
+  >
+    <div class="grid grid-cols-1 gap-x-10 gap-y-12 xl:grid-cols-2">
+      <div class="xl:col-span-2">
+        <Task
+          client:idle
+          title="Where the CPU time goes"
+          note="Headless is the task without the TUI. + TUI is the extra CPU time of the TUI. + Terminal is the time tmux needs to draw the output, on its own scale. Click a column to sort."
+          rows={task}
+          topic={RENDER}
+        />
+      </div>
+      <Bar
+        client:idle
+        title="Terminal output"
+        note="Bytes written to the terminal, with escape codes."
+        rows={rows(tui, "terminal_bytes")}
+        unit="bytes"
+      />
+      <div class="xl:col-span-2">
+        <Trend
+          client:idle
+          title="CPU use while streaming"
+          note="Average CPU use during the task, by streaming speed."
+          series={byRate}
+          xLabel="tokens/s"
+          yFormat="percent"
+          x="log"
+        />
+      </div>
+    </div>
+  </Section>
+
+  <Section
+    title="A long session"
+    description={`One session of ${turns} turns, each with as many tool calls as a real one. Each agent compacts its history near the context limit.`}
+  >
+    <div class="grid grid-cols-1 gap-y-12">
+      <Trend
+        client:idle
+        title="Memory"
+        note="Memory after each checkpoint."
+        series={series(growth, "pss_bytes_after_")}
+        xLabel="turns"
+        yFormat="bytes"
+        unit={MIB}
+        x="log"
+      />
+      <Trend
+        client:idle
+        title="CPU time per turn"
+        note="Average between two checkpoints."
+        series={growthSeries}
+        xLabel="turns"
+        yFormat="seconds"
+        x="log"
+      >
+        <Why slot="more" topic={GROWTH} rows={growthSeries} />
+      </Trend>
+      <Trend
+        client:idle
+        title="Session data on disk"
+        note="Transcripts, history, databases and logs that the session adds. First-launch files are in the install size."
+        series={series(growth, "session_bytes_after_")}
+        xLabel="turns"
+        yFormat="bytes"
+        unit={MIB}
+        x="log"
+      />
+      {session.length > 0 && (
+        <Parts
+          client:idle
+          title="What the session data holds"
+          note={`Session data after ${turns} turns, by file format. The line is the session text itself: tool calls, output and answers.`}
+          rows={session}
+          parts="session"
+          mark={
+            text ? { value: text, label: "Text of the session" } : undefined
+          }
+        >
+          <Why slot="more" topic={SESSION} rows={session} />
+        </Parts>
+      )}
+    </div>
+  </Section>
+
+  <Section
+    title="New sessions"
+    description={`${sessions} sessions in one process, each started with the agent's new-session command. It shows memory that finished sessions leave behind.`}
+  >
+    <Trend
+      client:idle
+      title="Memory"
+      note="Memory after each session."
+      xTicks="points"
+      series={series(retention, "pss_bytes_after_")}
+      xLabel="sessions"
+      yFormat="bytes"
+      unit={MIB}
+    />
+  </Section>
+
+  <Section title="Idle" description="An open session, left alone after a task.">
+    <div class="grid grid-cols-1 gap-y-12">
+      {idleRate.length > 0 && (
+        <Idle
+          client:idle
+          title="What wakes an idle agent"
+          note="Two seconds of idle. Each tick is a timer from the agent's source, as tall as the CPU time of one wake-up. Wake-ups/s counts all threads over the whole idle. CPU/s is CPU time per second of idle, after the first 30 s. No agent draws while idle."
+          rows={idleRate}
+          timers={TIMERS}
+        >
+          <Why slot="more" topic={IDLE} rows={idleRate} />
+        </Idle>
+      )}
+      <Trend
+        client:idle
+        title="CPU time"
+        note="CPU time since the agent went idle."
+        xTicks="points"
+        series={series(idle, "idle_cpu_seconds_after_")}
+        xLabel="idle for"
+        xFormat="minutes"
+        yFormat="seconds"
+      />
+      <Trend
+        client:idle
+        title="Memory"
+        note="Memory while idle."
+        xTicks="points"
+        series={series(idle, "idle_pss_bytes_after_")}
+        xLabel="idle for"
+        xFormat="minutes"
+        yFormat="bytes"
+        unit={MIB}
+      />
+      <Parts
+        client:idle
+        title="What the memory holds"
+        note={`Memory after ${minutes(lastIdle)} of idle. Code and mapped files can be read again from disk, and are mostly the program itself.`}
+        rows={memory}
+        parts="memory"
+      >
+        <Why slot="more" topic={MEMORY} rows={memory} />
+      </Parts>
+    </div>
+  </Section>
+
+  {quitSeries.length > 0 && (
+    <Section title="Quit" description="How fast each agent exits after /quit.">
+      <Trend
+        client:idle
+        title="Time to quit"
+        note="Time from Enter until the process exits. The agent is idle before."
+        series={quitSeries}
+        xTicks="points"
+        xLabel="quit"
+        xLabels={quits.map((q) => q.label)}
+        yFormat="seconds"
+      />
+    </Section>
+  )}
+
+  <p class="border-t border-line pt-6 text-xs leading-relaxed text-muted">
+    Values are medians of the runs. Whiskers and bands show the range. Kernel{" "}
+    {manifest.machine.kernel}, {manifest.machine.podman}.
+  </p>
+</Base>

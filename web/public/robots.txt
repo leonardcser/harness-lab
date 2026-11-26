@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+# Fragments that the suite page loads, and the pages of past runs.
+Disallow: /harness-lab/suite/evidence/
+Disallow: /harness-lab/suite/runs/
+Disallow: /harness-lab/bench/runs/
+
+Sitemap: https://leonardcser.github.io/harness-lab/sitemap.xml

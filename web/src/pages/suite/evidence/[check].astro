@@ -1,0 +1,16 @@
+---
+// The evidence rows of one check, as a fragment of HTML that the results page
+// fetches when a reader opens a row of the check.
+import Evidence from "../../../suite/Evidence.svelte";
+import { SUITE } from "../../../suite/suite";
+
+export function getStaticPaths() {
+  return SUITE.checks.map((check) => ({
+    params: { check: check.id },
+    props: { check },
+  }));
+}
+const { check } = Astro.props;
+---
+
+<Evidence check={check} />

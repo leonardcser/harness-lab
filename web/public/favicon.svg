@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 16 16" shape-rendering="geometricPrecision">
+  <style>@media (prefers-color-scheme:dark){.fg{fill:#d9d8d3}.accent{fill:#5a9be8}}</style>
+  <path class="fg" fill="#1f1f1e" d="M0 0h3v14h-3zM3 0h2.25v3h-2.25zM3 11h2.25v3h-2.25zM11 0h3v14h-3zM8.75 0h2.25v3h-2.25zM8.75 11h2.25v3h-2.25z"/>
+  <path class="accent" fill="#2170cc" d="M5.25 5.25h3.5v3.5h-3.5z"/>
+</svg>

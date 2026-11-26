@@ -1,0 +1,1 @@
+import{o as e,s as t}from"./format.4uSI2CoS.js";var n=n=>r=>n?t(r):e(new Date(r));export{n as t};

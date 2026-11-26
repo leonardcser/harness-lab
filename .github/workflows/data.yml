@@ -1,0 +1,91 @@
+# Collects the codebase data of each harness every Monday, commits the data that
+# passes its checks, and deploys the site. A harness whose collection fails
+# keeps its last data, and the run fails to say so.
+name: Data
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  harnesses:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: echo "ids=$(ls codebase/harnesses | sed -n 's/\.toml$//p' | jq -Rsc 'split("\n")[:-1]')" >> "$GITHUB_OUTPUT"
+
+  collect:
+    needs: harnesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.harnesses.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v7
+      # The clone, the blob line counts and the line ages of the last run, so
+      # that a run fetches, counts and blames only what is new.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .cache/${{ matrix.id }}.git
+            .cache/${{ matrix.id }}.counts.json.gz
+            .cache/${{ matrix.id }}.ages.json
+          key: repo-${{ matrix.id }}-${{ github.run_id }}
+          restore-keys: repo-${{ matrix.id }}-
+      - uses: astral-sh/setup-uv@v10.4.0
+      - working-directory: codebase
+        run: uv run --locked collect.py ${{ matrix.id }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: data-${{ matrix.id }}
+          path: data/codebase/${{ matrix.id }}.json
+          if-no-files-found: error
+
+  publish:
+    needs: collect
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: data-*
+          path: data/codebase
+          merge-multiple: true
+      - name: Commit the new data
+        run: |
+          git add data/codebase
+          if git diff --cached --quiet; then
+            echo "No new data"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(codebase): collect $(date -u +%F)"
+          git push
+
+  site:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
+    with:
+      ref: main

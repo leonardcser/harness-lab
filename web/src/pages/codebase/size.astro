@@ -1,0 +1,63 @@
+---
+import Base from "../../layouts/Base.astro";
+import Breakdown from "../../codebase/figures/Breakdown.svelte";
+import LanguageAreas from "../../codebase/figures/LanguageAreas.svelte";
+import Languages from "../../codebase/figures/Languages.svelte";
+import Trend from "../../codebase/figures/Trend.svelte";
+import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
+import { languageStats } from "../../codebase/colors";
+import { details, harnesses } from "../../codebase/data";
+import {
+  snapshotTrack,
+  tipLanguages,
+  type Snapshot,
+} from "../../codebase/model";
+
+const more = await details();
+const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
+
+/** Lines per source line, once there are enough source lines for the
+ * ratio to mean something. */
+const ratio = (n: number, s: Snapshot) =>
+  s.source >= 5000 ? n / s.source : null;
+const trends: [string, (s: Snapshot) => number | null, "compact" | "share"][] =
+  [
+    ["Source lines", (s) => s.source, "compact"],
+    ["Test lines", (s) => s.tests, "compact"],
+    ["Tests per source line", (s) => ratio(s.tests, s), "share"],
+    ["Comments per source line", (s) => ratio(s.comments, s), "share"],
+  ];
+---
+
+<Base study="codebase" page="size">
+  <ViewToggles slot="toolbar" client:load />
+  <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+    {trends.map(([title, value, format], i) => (
+      <Trend
+        client:load={i < 2}
+        client:idle={i >= 2}
+        {title}
+        {format}
+        tracks={harnesses.map((h) => snapshotTrack(h, value))}
+      />
+    ))}
+    <Languages
+      client:idle
+      rows={full.map((h) => ({
+        id: h.id,
+        stats: languageStats(h.languages),
+        tip: tipLanguages(h.languages),
+      }))}
+    />
+    <Breakdown
+      client:idle
+      title="Line categories"
+      kind="categories"
+      rows={full.map((h) => ({ id: h.id, values: h.categories }))}
+    />
+    <LanguageAreas
+      client:idle
+      harnesses={full.map((h) => ({ id: h.id, languages: h.languages }))}
+    />
+  </div>
+</Base>

@@ -1,0 +1,1 @@
+import{z as e}from"./client.uk-ZMyyn.js";e(),typeof window<`u`&&((globalThis.__svelte??={}).v??=new Set).add(`5`);

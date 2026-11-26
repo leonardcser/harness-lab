@@ -1,0 +1,46 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../ui/PageHead.svelte";
+import SummaryTable from "../../codebase/figures/SummaryTable.svelte";
+import Trend from "../../codebase/figures/Trend.svelte";
+import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
+import { harnesses } from "../../codebase/data";
+import { snapshotTrack } from "../../codebase/model";
+import { summaryRow } from "../../codebase/summary";
+import { href } from "../../lib/route";
+import { REPO } from "../../lib/site";
+
+const date = harnesses
+  .map((h) => h.date)
+  .sort()
+  .at(-1);
+---
+
+<Base study="codebase">
+  <PageHead study="codebase">
+    The Git history of each open-source agent, from its first commit to today:
+    how much code and tests it holds, how fast it changes, and how long its
+    lines last.
+    <!-- prettier-ignore -->
+    <a class="link" href={href("codebase", "methodology")}>How it works</a>.
+    <Fragment slot="facts">
+      <span>Data of {date}</span>
+      <span>{harnesses.length} agents</span>
+      <span>Updated every week</span>
+      <a class="link" href={`${REPO}/commits/main/data/codebase`}>
+        Data history
+      </a>
+    </Fragment>
+  </PageHead>
+  <ViewToggles slot="toolbar" client:load />
+  <SummaryTable client:load rows={harnesses.map(summaryRow)} />
+  <div class="mt-10">
+    <Trend
+      client:load
+      title="Lines in the repository"
+      tracks={harnesses.map((h) => snapshotTrack(h, (s) => s.total))}
+      format="compact"
+      height={360}
+    />
+  </div>
+</Base>

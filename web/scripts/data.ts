@@ -1,0 +1,228 @@
+// Copies the data of each study from ../data into src/data, which the site
+// imports at build time. It keeps only what the site reads, as the site
+// bundles it. Files change only when their content does, so a dev server
+// reloads once.
+//
+//   data/codebase/<id>.json  one file per harness, from codebase/collect.py
+//   data/suite/<id>.json    one export per run of harness-suite
+//   data/bench/<id>/        one run of harness-resource-bench
+//
+// RUN_SUITE and RUN_BENCH pick a run, the newest by default.
+//
+// A study whose data is missing or in an older format keeps the files it had
+// in src/data, so the site runs while new data is collected. With --strict,
+// as for a build, it is an error.
+import { mkdir, readdir, rm } from "node:fs/promises";
+
+// The format of the codebase data that src/codebase/data.ts reads: FORMAT in
+// codebase/data.py.
+const FORMAT = 1;
+
+const root = new URL("../../", import.meta.url).pathname;
+const data = `${root}data/`;
+const out = new URL("../src/data/", import.meta.url).pathname;
+const strict = process.argv.includes("--strict");
+
+type Json = Record<string, any>;
+/** The files of src/data, by path. */
+const files = new Map<string, unknown>();
+/** What the home page shows of each study: the day of its data, and the
+ * headline numbers of each harness it covers. Each study loads its own data
+ * apart. */
+const home: Record<
+  string,
+  { date: string; checks?: number; agents: Record<string, number[]> }
+> = {};
+
+// Codebase: data/codebase/<id>.json splits into overview.json, which the first
+// page needs and which ships in the main chunk, and details.json, which the
+// site loads after.
+async function codebase() {
+  const OVERVIEW = [
+    "id",
+    "name",
+    "repo",
+    "branch",
+    "tip",
+    "date",
+    "commits",
+    "daily",
+    "weekly",
+  ];
+  const ids = (await readdir(`${root}codebase/harnesses`))
+    .filter((name) => name.endsWith(".toml"))
+    .map((name) => name.slice(0, -5))
+    .sort();
+  const missing = [];
+  for (const id of ids)
+    if (!(await Bun.file(`${data}codebase/${id}.json`).exists()))
+      missing.push(id);
+  if (missing.length)
+    throw new Error(
+      `No codebase data for ${missing.join(", ")}. Collect it: cd codebase && uv run collect.py`,
+    );
+  const stale: string[] = [];
+  const overview = [];
+  const details: Json = {};
+  for (const id of ids) {
+    const harness: Json = await Bun.file(`${data}codebase/${id}.json`).json();
+    if (String(harness.version).split("/")[0] !== String(FORMAT))
+      stale.push(`${id} (${harness.version})`);
+    overview.push(Object.fromEntries(OVERVIEW.map((k) => [k, harness[k]])));
+    details[id] = Object.fromEntries(
+      Object.entries(harness).filter(
+        ([k]) => k !== "version" && !OVERVIEW.includes(k),
+      ),
+    );
+  }
+  if (stale.length)
+    throw new Error(
+      `Codebase data not in format ${FORMAT}: ${stale.join(", ")}. Collect it again: cd codebase && uv run collect.py`,
+    );
+  files.set("codebase/overview.json", overview);
+  home.codebase = {
+    date: overview
+      .map((h) => String(h.date))
+      .sort()
+      .at(-1)!,
+    agents: {},
+  };
+  files.set("codebase/details.json", details);
+}
+
+// Suite: the export of a run.
+async function suite() {
+  const ids = (await readdir(`${data}suite`))
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => name.slice(0, -5))
+    .sort();
+  const id = process.env.RUN_SUITE ?? ids.at(-1);
+  if (!id || !ids.includes(id))
+    throw new Error(
+      `No suite export ${id ?? ""} in ${data}suite. Write one with harness-suite: python -m harness_suite export results/ID ID.json`,
+    );
+  const suite: Json = await Bun.file(`${data}suite/${id}.json`).json();
+  files.set("suite.json", { id, ...suite });
+  home.suite = {
+    date: String(suite.run.started).slice(0, 10),
+    checks: suite.checks.length,
+    agents: {},
+  };
+}
+
+// Bench: a run, with only the fields that src/bench/data.ts declares.
+async function bench() {
+  const runs = (await readdir(`${data}bench`))
+    .filter((id) => Bun.file(`${data}bench/${id}/manifest.json`).size)
+    .sort();
+  const run = process.env.RUN_BENCH ?? runs.at(-1);
+  if (!run)
+    throw new Error(
+      `No bench run in ${data}bench. Copy manifest.json, summary.json and profile.json of a run of harness-resource-bench to data/bench/ID/`,
+    );
+  const pick = (o: Json, ...keys: string[]) =>
+    Object.fromEntries(keys.map((k) => [k, o[k]]));
+  const map = (o: Json, f: (v: Json) => Json) =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+  const TRIM: Record<string, (o: Json) => Json> = {
+    "manifest.json": (m) => ({
+      config: {
+        versions: m.config.versions,
+        images: {
+          agents: map(m.config.images.agents, (a) =>
+            pick(a, "version", "measured_version", "install_bytes"),
+          ),
+        },
+        seed: m.config.seed,
+      },
+      machine: pick(m.machine, "cpu", "kernel", "podman"),
+      started_utc: m.started_utc,
+      commit: m.commit,
+    }),
+    "summary.json": (s) => pick(s, "planned", "groups", "canary"),
+    "profile.json": (p) => p,
+  };
+  let date = "";
+  for (const [name, trim] of Object.entries(TRIM)) {
+    const file = Bun.file(`${data}bench/${run}/${name}`);
+    if (!(await file.exists()))
+      throw new Error(`No ${name} in ${data}bench/${run}`);
+    const json = trim(await file.json());
+    if (name === "manifest.json") date = json.started_utc.slice(0, 10);
+    files.set(`bench/${name}`, json);
+  }
+  files.set("bench/run.json", { id: run, date });
+  home.bench = { date, agents: {} };
+}
+
+/** The paths in src/data below `dir`. */
+async function written(dir: string): Promise<string[]> {
+  const entries = await readdir(out, {
+    recursive: true,
+    withFileTypes: true,
+  }).catch(() => []);
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${entry.parentPath}/${entry.name}`.slice(out.length))
+    .filter((path) => path.startsWith(dir));
+}
+
+const before = await Bun.file(`${out}home.json`)
+  .json()
+  .catch(() => ({}));
+const STUDIES = { codebase, suite, bench };
+for (const [study, load] of Object.entries(STUDIES)) {
+  try {
+    await load();
+  } catch (error) {
+    // The files of the study: codebase/, suite.json, bench/.
+    const kept = await written(study === "suite" ? "suite.json" : `${study}/`);
+    if (strict || !kept.length || !before[study]) throw error;
+    console.warn(
+      `data: ${(error as Error).message}\ndata: ${study} keeps the data it had.`,
+    );
+    for (const path of kept) files.set(path, await Bun.file(out + path).json());
+    home[study] = before[study];
+  }
+}
+
+async function write(path: string, json: unknown) {
+  files.set(path, json);
+  const content = JSON.stringify(json);
+  const file = Bun.file(out + path);
+  if ((await file.exists()) && (await file.text()) === content) return;
+  await mkdir(`${out}${path}`.replace(/[^/]+$/, ""), { recursive: true });
+  await Bun.write(file, content);
+}
+for (const [path, json] of files) await write(path, json);
+
+// The headline numbers, by the code of each study, which reads the files
+// above.
+{
+  const suite = await import("../src/suite/suite");
+  const cells = suite.index(suite.SUITE.rows);
+  for (const agent of suite.AGENTS) {
+    const { count } = suite.summaryOf(agent, cells);
+    home.suite!.agents[agent] = [count.fail, count.gap];
+  }
+  const bench = await import("../src/bench/data");
+  const { measures } = await import("../src/bench/measures");
+  const [startup, memory] = measures(bench.RUN)[0]!.measures;
+  for (const agent of bench.agentsOf(bench.RUN.manifest)) {
+    const values = [startup!, memory!].map((m) => m.stat(agent)?.median);
+    if (values.every((v) => v !== undefined))
+      home.bench!.agents[agent] = values as number[];
+  }
+  const { harnesses } = await import("../src/codebase/data");
+  const { recentCommits } = await import("../src/codebase/model");
+  for (const h of harnesses)
+    home.codebase!.agents[h.id] = [
+      h.daily.at(-1)?.total ?? 0,
+      recentCommits(h),
+    ];
+}
+await write("home.json", home);
+// Leave no file of an older layout behind.
+for (const path of await written(""))
+  if (!files.has(path)) await rm(out + path);
+console.log(`data: ${[...files.keys()].join(", ")}`);

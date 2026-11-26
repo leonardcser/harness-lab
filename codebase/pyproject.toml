@@ -1,0 +1,38 @@
+[project]
+name = "harness-codebase"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "tree-sitter>=0.26.1",
+    "tree-sitter-bash>=0.25.1",
+    "tree-sitter-c>=0.24.2",
+    "tree-sitter-go>=0.25.0",
+    "tree-sitter-javascript>=0.25.0",
+    "tree-sitter-lua>=0.5.0",
+    "tree-sitter-python>=0.25.0",
+    "tree-sitter-rust>=0.24.2",
+    "tree-sitter-typescript>=0.23.2",
+    "tree-sitter-zig>=1.1.2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.2",
+]
+
+[tool.ruff]
+src = ["."]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.uv]
+# Packages as of this date, on every machine, whatever its own uv config
+exclude-newer = "2026-11-20T00:00:00Z"

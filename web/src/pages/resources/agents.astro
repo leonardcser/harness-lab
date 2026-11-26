@@ -1,0 +1,82 @@
+---
+import { Icon } from "svelte-icons-pack";
+import { BsGithub } from "svelte-icons-pack/bs";
+import { FiArrowUpRight } from "svelte-icons-pack/fi";
+import {
+  AGENTS,
+  GLANCE,
+  GROUPS,
+  PROFILES,
+  RANKED,
+  repoOf,
+} from "../../bench/agents";
+import { RUN, versionOf } from "../../bench/data";
+import Matrix from "../../bench/Matrix.svelte";
+import MatrixTips from "../../bench/MatrixTips.svelte";
+import Base from "../../layouts/Base.astro";
+import Logo from "../../ui/Logo.svelte";
+import Section from "../../ui/Section.svelte";
+
+const versions = Object.fromEntries(
+  AGENTS.map((a) => [a, versionOf(RUN.manifest, a)]),
+);
+---
+
+<Base study="bench" page="agents">
+  <div class="max-w-3xl">
+    <h1 class="text-3xl font-semibold tracking-tight">The agents</h1>
+    <p class="mt-4 leading-relaxed text-muted">What each agent supports.</p>
+  </div>
+
+  <div class="mt-14">
+    <Section
+      title="At a glance"
+      description="What each agent is built with and what it runs on."
+      wide
+    >
+      <Matrix
+        groups={[{ label: "", features: GLANCE }]}
+        versions={versions}
+        marks={false}
+      />
+    </Section>
+
+    <Section
+      title="Features"
+      description="What a user meets day to day, grouped by area."
+      wide
+    >
+      <Matrix groups={GROUPS} versions={versions} />
+    </Section>
+
+    <Section title="How they differ" description="Each agent in a few words.">
+      <div class="grid gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+        {RANKED.map((agent) => (
+          <article data-harness={agent}>
+            <Logo id={agent} />
+            <h3 class="mt-3 text-sm font-medium">{PROFILES[agent].tagline}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">
+              {PROFILES[agent].text}
+            </p>
+            <a
+              href={repoOf(agent)}
+              class="mt-2 inline-flex items-center gap-1.5 text-xs text-faint transition-colors hover:text-fg"
+            >
+              <Icon src={BsGithub} size="12" />
+              GitHub
+              <Icon src={FiArrowUpRight} size="12" className="-ml-1" />
+            </a>
+          </article>
+        ))}
+      </div>
+    </Section>
+  </div>
+
+  <p class="border-t border-line pt-6 text-xs leading-relaxed text-muted">
+    Checked in November 2026 against the versions in the benchmark. Agents
+    change fast, so a row can be out of date. Corrections are welcome on GitHub.
+    I build smelt, so keep that in mind when you read its rows.
+  </p>
+
+  <MatrixTips client:idle />
+</Base>

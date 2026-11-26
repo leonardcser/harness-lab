@@ -1,0 +1,281 @@
+---
+// Every page: its metadata, the header with the studies and their pages, and
+// the inline script that applies the reader's theme and filter before the
+// first paint.
+import "../app.css";
+import { Icon } from "svelte-icons-pack";
+import { BsGithub, BsList, BsX } from "svelte-icons-pack/bs";
+import sans400 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import sans500 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url";
+import sans600 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2?url";
+import mono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import Filter from "../ui/Filter.svelte";
+import Mark from "../ui/Mark.svelte";
+import ThemeToggle from "../ui/ThemeToggle.svelte";
+import { hideRules, KEY, mark } from "../lib/filter.svelte";
+import { IDS, sprite } from "../lib/harnesses";
+import { HOME, META } from "../lib/meta";
+import home from "../data/home.json";
+import { href, slug, STUDIES, studyOf, type StudyId } from "../lib/route";
+import { REPO, SITE } from "../lib/site";
+import { BG, paint, THEME } from "../lib/theme";
+
+interface Props {
+  /** The study of the page, or none on the home page. */
+  study?: StudyId;
+  /** The page of the study, "" for its first. */
+  page?: string;
+}
+const { study, page = "" } = Astro.props;
+
+const current = study ? studyOf(study) : undefined;
+const { title, description } = study ? META[study][page]! : HOME;
+const url = new URL(href(study ?? null, page), SITE).href;
+// Each study has its own preview, with a result of it.
+const image = `${SITE}/${study ? `og/${slug(study)}` : "og"}.png`;
+// Structured data: the site on the home page, and on the first page of a
+// study, the dataset it shows.
+const DATA_DIR = { bench: "bench", suite: "suite", codebase: "codebase" };
+const ld = study
+  ? !page && {
+      "@context": "https://schema.org",
+      "@type": "Dataset",
+      name: title,
+      description,
+      url,
+      license: `${REPO}/blob/main/LICENSE`,
+      isAccessibleForFree: true,
+      creator: {
+        "@type": "Person",
+        name: "Leonard",
+        url: "https://github.com/leonardcser",
+      },
+      dateModified: home[study].date,
+      distribution: {
+        "@type": "DataDownload",
+        encodingFormat: "application/json",
+        contentUrl: `${REPO}/tree/main/data/${DATA_DIR[study]}`,
+      },
+    }
+  : {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Harness Lab",
+      url,
+      description,
+    };
+// Controls of the page, such as filters, sit in the bar of the study's pages:
+// on its right, or in a row below it on narrow screens.
+const toolbar = Astro.slots.has("toolbar");
+// The height of the header, which sticky parts of a page sit below: the top
+// bar with its rule, the bar of the study's pages with its rule, and the
+// toolbar's row, rule included, when narrow.
+const chrome = study ? 57 + 45 : 57;
+const chromeCss = `html{--chrome:${chrome}px}${toolbar ? `@media (width < 48rem){html{--chrome:${chrome + 44}px}}` : ""}`;
+
+const early = `(() => {
+  const root = document.documentElement;
+  const apply = () => {
+    try {
+      const ids = ${JSON.stringify(IDS)};
+      const hidden = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}) ?? "[]");
+      if (Array.isArray(hidden))
+        (${mark.toString()})(root, ids.filter((id) => hidden.includes(id)), ids.length);
+    } catch {}
+    const theme = localStorage.getItem(${JSON.stringify(THEME)});
+    (${paint.toString()})(
+      root,
+      theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches),
+      ${JSON.stringify(BG)},
+    );
+  };
+  apply();
+  // A page kept for going back may show after the choices changed.
+  addEventListener("pageshow", (e) => e.persisted && apply());
+})();`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Before the inline script, which sets them to the reader's theme. -->
+    <meta
+      name="theme-color"
+      content={BG.light}
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content={BG.dark}
+      media="(prefers-color-scheme: dark)"
+    />
+    <script is:inline set:html={early} />
+    <style is:inline set:html={chromeCss + hideRules()}></style>
+    {[sans400, sans500, sans600, mono400].map((font) => (
+      <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    ))}
+    <link
+      rel="icon"
+      href={`${import.meta.env.BASE_URL}favicon.svg`}
+      type="image/svg+xml"
+    />
+    <title>{`${title}${study ? " - " : " | "}Harness Lab`}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Harness Lab" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {ld && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(ld).replaceAll("<", "\\u003c")}
+      />
+    )}
+  </head>
+  <body>
+    <!-- The marks of the harnesses, which every logo on the page uses. It is
+    not display:none, which would hide the gradients inside. -->
+    <svg class="absolute size-0" aria-hidden="true">
+      <defs set:html={sprite()} />
+    </svg>
+    <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <div class="mx-auto flex h-14 max-w-6xl items-center gap-5 px-4 sm:px-6">
+        <a
+          href={href(null)}
+          class="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap"
+        >
+          <Mark of="lab" />
+          <span>harness lab</span>
+        </a>
+        <div class="hidden h-4 w-px bg-line md:block"></div>
+        <nav
+          class="hidden gap-5 text-sm font-medium md:flex"
+          aria-label="Studies"
+        >
+          {STUDIES.map((s) => (
+            <a
+              href={href(s.id)}
+              aria-current={study === s.id ? "page" : undefined}
+              class:list={[
+                "flex items-center gap-2 transition-colors",
+                study === s.id ? "text-fg" : "text-muted hover:text-fg",
+              ]}
+            >
+              <Mark of={s.id} />
+              {s.title}
+            </a>
+          ))}
+        </nav>
+        <div class="-mr-2 ml-auto flex items-center sm:gap-3">
+          <Filter client:load />
+          <a
+            href={REPO}
+            class="p-2 text-muted transition-colors hover:text-fg"
+            aria-label="GitHub"
+          >
+            <Icon src={BsGithub} size="16" />
+          </a>
+          <ThemeToggle client:load />
+          <button
+            id="menu"
+            class="group p-2 text-muted transition-colors hover:text-fg md:hidden"
+            aria-label="Studies"
+            aria-expanded="false"
+            aria-controls="studies"
+          >
+            <span class="group-aria-expanded:hidden">
+              <Icon src={BsList} size="18" />
+            </span>
+            <span class="hidden group-aria-expanded:inline">
+              <Icon src={BsX} size="18" />
+            </span>
+          </button>
+        </div>
+      </div>
+      <nav
+        id="studies"
+        class="border-t border-line px-4 py-2 sm:px-6 md:hidden"
+        hidden
+      >
+        {STUDIES.map((s) => (
+          <a
+            href={href(s.id)}
+            aria-current={study === s.id ? "page" : undefined}
+            class:list={[
+              "flex items-center gap-2.5 py-2.5 text-base font-medium transition-colors",
+              study === s.id ? "text-fg" : "text-muted hover:text-fg",
+            ]}
+          >
+            <Mark of={s.id} />
+            {s.title}
+          </a>
+        ))}
+      </nav>
+      {current && (
+        <div class="border-t border-line">
+          <div class="mx-auto flex max-w-6xl flex-wrap items-center px-4 sm:px-6">
+            <nav
+              class="flex h-11 min-w-0 flex-1 items-center gap-x-5 overflow-x-auto text-sm font-medium whitespace-nowrap max-md:basis-full"
+              aria-label={`${current.title} pages`}
+            >
+              <span class="flex items-center gap-2 md:hidden">
+                <Mark of={current.id} />
+                {current.title}
+                <span class="h-4 w-px bg-line" />
+              </span>
+              {current.pages.map(([p, title]) => (
+                <a
+                  href={href(current.id, p)}
+                  aria-current={page === p ? "page" : undefined}
+                  class:list={[
+                    "transition-colors",
+                    page === p ? "text-fg" : "text-muted hover:text-fg",
+                  ]}
+                >
+                  {title}
+                </a>
+              ))}
+            </nav>
+            {toolbar && (
+              <div class="flex h-11 items-center overflow-x-auto whitespace-nowrap max-md:-mx-4 max-md:basis-[calc(100%+2rem)] max-md:border-t max-md:border-line max-md:px-4 sm:max-md:-mx-6 sm:max-md:basis-[calc(100%+3rem)] sm:max-md:px-6 md:ml-8 md:shrink-0">
+                <slot name="toolbar" />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-24">
+      <slot />
+    </main>
+
+    <script>
+      // The menu of studies on narrow screens.
+      const button = document.getElementById("menu")!;
+      const menu = document.getElementById("studies")!;
+      const set = (open: boolean) => {
+        button.setAttribute("aria-expanded", String(open));
+        menu.hidden = !open;
+      };
+      button.addEventListener("click", () =>
+        set(button.getAttribute("aria-expanded") !== "true"),
+      );
+      addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key === "Escape") set(false);
+      });
+    </script>
+  </body>
+</html>

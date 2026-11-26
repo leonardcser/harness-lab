@@ -1,0 +1,60 @@
+---
+import Base from "../../layouts/Base.astro";
+import Breakdown from "../../codebase/figures/Breakdown.svelte";
+import Distribution from "../../codebase/figures/Distribution.svelte";
+import Mirrors from "../../codebase/figures/Mirrors.svelte";
+import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
+import Weekly from "../../codebase/figures/Weekly.svelte";
+import { details, harnesses } from "../../codebase/data";
+import { distribution, hourly, weeklyTrack } from "../../codebase/model";
+
+const more = await details();
+const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
+const informal = full
+  .filter((h) => (h.types.Unclassified ?? 0) > 0.9 * h.commits)
+  .map((h) => h.id);
+---
+
+<Base study="codebase" page="activity">
+  <ViewToggles slot="toolbar" client:load smoothing />
+  <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+    <Weekly
+      client:load
+      title="Commits per week"
+      format="decimal"
+      tracks={harnesses.map((h) => weeklyTrack(h, (w) => w.commits))}
+    />
+    <Weekly
+      client:load
+      title="Lines of code changed per week"
+      format="compact"
+      tracks={harnesses.map((h) => weeklyTrack(h, (w) => w.added + w.deleted))}
+    />
+    <Breakdown
+      client:idle
+      title="Commit types"
+      kind="commitTypes"
+      rows={full.map((h) => ({ id: h.id, values: h.types }))}
+      unclassified={informal}
+    />
+    <Distribution
+      client:idle
+      title="Lines of code changed per commit"
+      scale="lines"
+      series={full.map((h) =>
+        // Of the commits that change code: the others change none.
+        distribution(h.id, [0, ...h.sizes.commits.slice(1)]),
+      )}
+    />
+    <Distribution
+      client:idle
+      title="Hour of day"
+      scale="hours"
+      series={full.map((h) => hourly(h.id, h.hours))}
+    />
+    <Mirrors
+      client:idle
+      harnesses={full.map((h) => ({ id: h.id, weekly: h.weekly }))}
+    />
+  </div>
+</Base>
