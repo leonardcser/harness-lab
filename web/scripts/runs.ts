@@ -37,13 +37,17 @@ const benchRuns = (await readdir(`${data}bench`, { withFileTypes: true }))
 const benchFrozen = new Set(await frozen(`${data}bench/`));
 const benchPage = `${dist}bench/runs/${bench}/`;
 await rm(benchPage, { recursive: true, force: true });
-await Bun.write(
-  `${benchPage}index.html`,
-  (await Bun.file(`${dist}resources/index.html`).text()).replace(
-    "<head>",
-    '<head><meta name="robots" content="noindex" />',
-  ),
-);
+if (benchFrozen.has(bench) && !process.env.RUN_BENCH) {
+  await cp(`${data}bench/${bench}/site`, benchPage, { recursive: true });
+} else {
+  await Bun.write(
+    `${benchPage}index.html`,
+    (await Bun.file(`${dist}resources/index.html`).text()).replace(
+      "<head>",
+      '<head><meta name="robots" content="noindex" />',
+    ),
+  );
+}
 const benchMissing: string[] = [];
 for (const id of benchRuns) {
   if (id === bench) continue;
