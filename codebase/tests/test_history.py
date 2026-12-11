@@ -126,6 +126,20 @@ class HistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(Rejected, 'commit types'):
             check(broken)
 
+    def test_classifier_change_allows_reclassified_days_but_not_rewritten_history(self):
+        new = build(HARNESS, walk(self.repo.path, 'main'), [])
+        old = copy.deepcopy(new)
+        old['version'] = f'{data.FORMAT}/previous'
+        old['daily']['source'][0] += 1
+        check(new, old)
+
+        old['tip'] = '0' * 40
+        with self.assertRaisesRegex(Rejected, 'rewritten'):
+            check(new, old, lambda a, b: False)
+        old['commits'] += 1
+        with self.assertRaisesRegex(Rejected, 'fewer than'):
+            check(new, old, lambda a, b: True)
+
 
 class MoveTests(unittest.TestCase):
     def test_a_file_moved_unchanged_adds_no_churn_but_an_edited_one_does(self):

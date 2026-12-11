@@ -171,12 +171,14 @@ def check(new, old=None, is_ancestor=None):
         raise Rejected('the last day and the tip disagree')
     if any(x < 0 for k in daily if k != 'day' for x in daily[k]):
         raise Rejected('negative counts')
-    if old is None or old['version'] != new['version']:
+    if old is None:
         return
     if old['tip'] != new['tip'] and not is_ancestor(old['tip'], new['tip']):
         raise Rejected(f'{old["tip"][:12]} is no longer in the history of {new["branch"]}: the branch was rewritten upstream')
     if n < old['commits']:
         raise Rejected(f'{n:,} commits, fewer than the {old["commits"]:,} of the last run')
+    if old['version'] != new['version']:
+        return
     # A day before the last one of the old data cannot change: new commits only
     # land on it or later.
     last = old['daily']['day'][-1]
