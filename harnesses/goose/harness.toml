@@ -1,0 +1,4 @@
+name = "Goose"
+repo = "https://github.com/aaif-goose/goose"
+hue = 327.5
+mark_source = "https://github.com/aaif-goose/goose/blob/c546eaa1cd02696e4cd628e203df51429e158175/ui/desktop/src/images/icon.svg"

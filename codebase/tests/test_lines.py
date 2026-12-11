@@ -70,6 +70,11 @@ test "add" {
         self.assertEqual(count('src/file.ts', b'x' * 8100 + b'\0\n'), {})
         self.assertEqual(count('src/data.ts', b'version https://git-lfs.github.com/spec/v1\noid sha256:0000\nsize 123\n'), {'Generated': 3})
 
+    def test_common_lisp_files_count_as_code(self):
+        self.assertEqual(stats(b'(defun run ())\n', *classify('src/main.lisp')), {('Source code', 'Common Lisp'): 1})
+        self.assertEqual(classify('tests/check.lisp'), ('Test code', 'Common Lisp'))
+        self.assertEqual(classify('autolith.asd'), ('Source code', 'Common Lisp'))
+
     def test_test_support_is_found_by_the_words_in_a_path(self):
         for path in [
             'crates/app-server-test-client/src/main.rs',

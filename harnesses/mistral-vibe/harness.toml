@@ -1,0 +1,4 @@
+name = "Mistral Vibe"
+repo = "https://github.com/mistralai/mistral-vibe"
+hue = 295.1
+mark_source = "https://github.com/mistralai/mistral-vibe/blob/fb7511a791f80516a57b06525707215b6a00ebd1/distribution/zed/icons/mistral_vibe.svg"

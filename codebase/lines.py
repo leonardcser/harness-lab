@@ -16,6 +16,7 @@ import tree_sitter_rust
 import tree_sitter_typescript
 import tree_sitter_zig
 
+# Bump when existing cache keys can produce different counts or age samples.
 VERSION = '1'
 LANG = {
     '.ts': 'TypeScript',
@@ -31,6 +32,8 @@ LANG = {
     '.pyi': 'Python',
     '.go': 'Go',
     '.lua': 'Lua',
+    '.lisp': 'Common Lisp',
+    '.asd': 'Common Lisp',
     '.sh': 'Shell',
     '.bash': 'Shell',
     '.css': 'CSS',

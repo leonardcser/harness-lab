@@ -1,0 +1,4 @@
+name = "Kilo Code CLI"
+repo = "https://github.com/Kilo-Org/kilocode"
+hue = 242.6
+mark_source = "https://github.com/Kilo-Org/kilocode/blob/321967b6874004ce00a84959c80995a66d9c9c9e/packages/kilo-docs/public/favicon/favicon.svg"

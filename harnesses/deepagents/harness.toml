@@ -1,0 +1,4 @@
+name = "Deep Agents Code"
+repo = "https://github.com/langchain-ai/deepagents"
+hue = 275.0
+mark_source = "https://github.com/langchain-ai/deepagents/blob/d4841f3eac26eeff83b33068653601f292196ab1/.github/images/logo-light.svg"
