@@ -11,12 +11,14 @@ on:
       - web/**
       - data/**
       - codebase/harnesses/**
+      - harnesses/**
       - .github/workflows/site.yml
   pull_request:
     paths:
       - web/**
       - data/**
       - codebase/harnesses/**
+      - harnesses/**
       - .github/workflows/site.yml
   workflow_dispatch:
   workflow_call:

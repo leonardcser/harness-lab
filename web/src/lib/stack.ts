@@ -9,6 +9,7 @@ export interface Part {
 export interface StackRow {
   id: string;
   pieces: { part: string; value: number; items?: string[] }[];
+  details?: { label: string; value: string }[];
 }
 
 /** The sort key for the sum of all parts. */

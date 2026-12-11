@@ -81,6 +81,12 @@
     <span>{nameOf(row.id)}</span>
     <span class="tabular-nums">{format(sum)}</span>
   </div>
+  {#each row.details ?? [] as { label, value } (label)}
+    <div class="flex justify-between gap-4">
+      <span class="text-muted">{label}</span>
+      <span class="tabular-nums">{value}</span>
+    </div>
+  {/each}
   {#each row.pieces as piece (piece.part)}
     {@const part = partOf(piece.part)}
     <div

@@ -12,11 +12,28 @@ import mono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-nor
 import Filter from "../ui/Filter.svelte";
 import Mark from "../ui/Mark.svelte";
 import ThemeToggle from "../ui/ThemeToggle.svelte";
-import { hideRules, KEY, mark } from "../lib/filter.svelte";
-import { IDS, sprite } from "../lib/harnesses";
-import { HOME, META } from "../lib/meta";
+import Footer from "./Footer.astro";
+import {
+  filters,
+  hiddenFor,
+  hideRules,
+  KEY,
+  LEGACY_KEY,
+  mark,
+  saved,
+} from "../lib/filter.svelte";
+import { sprite } from "../lib/harness-marks";
+import { IDS } from "../lib/harnesses";
+import { HARNESSES_META, HOME, META } from "../lib/meta";
 import home from "../data/home.json";
-import { href, slug, STUDIES, studyOf, type StudyId } from "../lib/route";
+import {
+  HARNESSES_PATH,
+  href,
+  slug,
+  SECTIONS,
+  studyOf,
+  type StudyId,
+} from "../lib/route";
 import { REPO, SITE } from "../lib/site";
 import { BG, paint, THEME } from "../lib/theme";
 
@@ -25,12 +42,24 @@ interface Props {
   study?: StudyId;
   /** The page of the study, "" for its first. */
   page?: string;
+  directory?: boolean;
 }
-const { study, page = "" } = Astro.props;
+const { study, page = "", directory = false } = Astro.props;
 
 const current = study ? studyOf(study) : undefined;
-const { title, description } = study ? META[study][page]! : HOME;
-const url = new URL(href(study ?? null, page), SITE).href;
+const { title, description } = directory
+  ? HARNESSES_META
+  : study
+    ? META[study][page]!
+    : HOME;
+const url = new URL(
+  directory ? HARNESSES_PATH : href(study ?? null, page),
+  SITE,
+).href;
+const navigation = SECTIONS.map((section) => ({
+  ...section,
+  active: section.id === (directory ? "harnesses" : study),
+}));
 // Each study has its own preview, with a result of it.
 const image = `${SITE}/${study ? `og/${slug(study)}` : "og"}.png`;
 // Structured data: the site on the home page, and on the first page of a
@@ -73,15 +102,13 @@ const toolbar = Astro.slots.has("toolbar");
 const chrome = study ? 57 + 45 : 57;
 const chromeCss = `html{--chrome:${chrome}px}${toolbar ? `@media (width < 48rem){html{--chrome:${chrome + 44}px}}` : ""}`;
 
+const filterScope = directory ? "harnesses" : (study ?? "site");
 const early = `(() => {
   const root = document.documentElement;
+  const filter = ${JSON.stringify(filters[filterScope])};
   const apply = () => {
-    try {
-      const ids = ${JSON.stringify(IDS)};
-      const hidden = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}) ?? "[]");
-      if (Array.isArray(hidden))
-        (${mark.toString()})(root, ids.filter((id) => hidden.includes(id)), ids.length);
-    } catch {}
+    const preferences = (${saved.toString()})(${JSON.stringify(KEY)}, ${JSON.stringify(LEGACY_KEY)}, ${JSON.stringify(IDS)});
+    (${mark.toString()})(root, (${hiddenFor.toString()})(filter, preferences), filter.ids.length);
     const theme = localStorage.getItem(${JSON.stringify(THEME)});
     (${paint.toString()})(
       root,
@@ -144,7 +171,7 @@ const early = `(() => {
       />
     )}
   </head>
-  <body>
+  <body class="flex min-h-dvh flex-col">
     <!-- The marks of the harnesses, which every logo on the page uses. It is
     not display:none, which would hide the gradients inside. -->
     <svg class="absolute size-0" aria-hidden="true">
@@ -164,13 +191,13 @@ const early = `(() => {
           class="hidden gap-5 text-sm font-medium md:flex"
           aria-label="Studies"
         >
-          {STUDIES.map((s) => (
+          {navigation.map((s) => (
             <a
-              href={href(s.id)}
-              aria-current={study === s.id ? "page" : undefined}
+              href={s.path}
+              aria-current={s.active ? "page" : undefined}
               class:list={[
                 "flex items-center gap-2 transition-colors",
-                study === s.id ? "text-fg" : "text-muted hover:text-fg",
+                s.active ? "text-fg" : "text-muted hover:text-fg",
               ]}
             >
               <Mark of={s.id} />
@@ -179,7 +206,9 @@ const early = `(() => {
           ))}
         </nav>
         <div class="-mr-2 ml-auto flex items-center sm:gap-3">
-          <Filter client:load />
+          {!(study === "codebase" && page === "methodology") && (
+            <Filter client:load scope={filterScope} />
+          )}
           <a
             href={REPO}
             class="p-2 text-muted transition-colors hover:text-fg"
@@ -209,13 +238,13 @@ const early = `(() => {
         class="border-t border-line px-4 py-2 sm:px-6 md:hidden"
         hidden
       >
-        {STUDIES.map((s) => (
+        {navigation.map((s) => (
           <a
-            href={href(s.id)}
-            aria-current={study === s.id ? "page" : undefined}
+            href={s.path}
+            aria-current={s.active ? "page" : undefined}
             class:list={[
               "flex items-center gap-2.5 py-2.5 text-base font-medium transition-colors",
-              study === s.id ? "text-fg" : "text-muted hover:text-fg",
+              s.active ? "text-fg" : "text-muted hover:text-fg",
             ]}
           >
             <Mark of={s.id} />
@@ -258,9 +287,18 @@ const early = `(() => {
       )}
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-24">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-24">
+      {(!page || (study === "codebase" && page !== "methodology")) && (
+        <p
+          class="mb-6 hidden text-sm text-muted [html[data-empty-selection]_&]:block"
+          role="status"
+        >
+          No harnesses selected. Use the filter to choose which ones to show.
+        </p>
+      )}
       <slot />
     </main>
+    <Footer />
 
     <script>
       // The menu of studies on narrow screens.

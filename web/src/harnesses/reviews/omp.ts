@@ -1,8 +1,9 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "A pi fork with everything built in.",
-  text: "It adds subagents, language servers, a debugger, memory and hashline edits to pi.",
+  version: "19.3.0",
+  month: "2026-11",
+  source: "https://github.com/can1357/oh-my-pi/tree/v19.3.0",
   cells: {
     // At a glance
     language: yes(
@@ -15,7 +16,7 @@ export default {
     license: yes("MIT"),
     windows: yes(),
     models: yes(
-      "60+ providers",
+      "Multiple providers",
       "API keys, subscription logins and any compatible API.",
     ),
     localModels: yes(
@@ -40,9 +41,9 @@ export default {
 
     // Sessions
     fullHistory: yes("Yes", "Compactions show as a divider in the transcript."),
-    transcriptSearch: some(
-      "In rewind",
-      "Press f in the rewind view to filter the transcript.",
+    transcriptSearch: yes(
+      "Full screen",
+      "Full-screen mode adds scrollback search and prompt navigation. In inline mode, press f in the rewind view to filter the transcript.",
     ),
     ephemeralSessions: yes("--no-session", "Does not save the session."),
     rewind: some("Chat only"),
@@ -95,7 +96,10 @@ export default {
       "/collab shares a live session that others can open in a browser.",
     ),
     vimMode: yes("Prompt", "Off by default."),
-    screen: some("Inline"),
+    screen: yes(
+      "Both",
+      "Inline by default. Set tui.screen to fullscreen for an alternate-screen transcript.",
+    ),
     notifications: yes(),
     voiceInput: some("Opt-in", "Off by default. stt.enabled turns it on."),
     nextPrompt: yes(
@@ -109,4 +113,4 @@ export default {
     ),
     diagrams: yes("Text", "Mermaid diagrams, drawn with text."),
   },
-} satisfies Profile;
+} satisfies Review;

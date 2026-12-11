@@ -2,7 +2,7 @@
   // Lines by language over time, one area chart per harness.
   import Figure from "../../ui/Figure.svelte";
   import Legend from "../../ui/Legend.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import { useComparison } from "../comparison.svelte";
   import Area from "../charts/Area.svelte";
   import Facets from "../charts/Facets.svelte";
   import { leadingLanguages, languageStats } from "../colors";
@@ -12,10 +12,13 @@
     harnesses,
   }: { harnesses: { id: string; languages: Details["languages"] }[] } =
     $props();
-  const filter = useFilter();
-  const stats = $derived(harnesses.map((h) => languageStats(h.languages)));
+  const comparison = useComparison();
   const langs = $derived(
-    leadingLanguages(stats.filter((_, i) => filter.shown(harnesses[i]!.id))),
+    leadingLanguages(
+      harnesses
+        .filter((h) => comparison.includes(h.id))
+        .map((h) => languageStats(h.languages)),
+    ),
   );
 </script>
 

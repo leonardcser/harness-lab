@@ -5,13 +5,14 @@
   import { Icon } from "svelte-icons-pack";
   import { BsChevronDown } from "svelte-icons-pack/bs";
   import Logo from "../ui/Logo.svelte";
+  import SortButton from "../ui/SortButton.svelte";
   import { nameOf } from "../lib/harnesses";
   import { useFilter } from "../lib/filter.svelte";
   import type { Stat } from "./data";
   import type { Column } from "./measures";
   import { FORMATS } from "./units";
 
-  type Agent = { id: string; version: string; repo: string; release: string };
+  type Agent = { id: string; version: string; release: string };
 
   let {
     groups,
@@ -21,7 +22,7 @@
     agents: Agent[];
   } = $props();
 
-  const filter = useFilter();
+  const filter = useFilter("bench");
   const columns = $derived(groups.flatMap((g) => g.measures));
   const value = (column: Column, agent: string) => column.stats[agent]?.median;
 
@@ -104,20 +105,13 @@
 </script>
 
 {#snippet sorter(key: Key, label: string, title?: string)}
-  <button
-    class={[
-      "whitespace-nowrap transition-colors",
-      sortBy === key ? "font-medium text-fg" : "text-muted hover:text-fg",
-    ]}
+  <SortButton
+    {label}
+    active={sortBy === key}
+    {reversed}
     {title}
     onclick={() => sort(key)}
-  >
-    {label}<span
-      class={["ml-0.5 inline-block w-2", sortBy !== key && "invisible"]}
-    >
-      {reversed ? "↑" : "↓"}
-    </span>
-  </button>
+  />
 {/snippet}
 
 <label class="mb-4 flex items-center gap-3 text-sm md:hidden">
@@ -175,13 +169,13 @@
         <th
           class="sticky left-8 bg-bg py-2 pr-4 text-left font-normal text-muted"
         >
-          Agent
+          Harness
         </th>
         <th class="py-2 pr-3 text-right font-normal">
           {@render sorter(
             "leads",
             "Leads",
-            "The columns where the agent is clearly lowest: all its runs beat all runs of the next agent, by at least 10%. Agents with as many leads share a rank.",
+            "The columns where the harness is clearly lowest: all its runs beat all runs of the next harness, by at least 10%. Harnesses with as many leads share a rank.",
           )}
         </th>
         {#each columns as column, i (i)}
@@ -209,7 +203,7 @@
           </td>
           <td class="sticky left-8 bg-inherit py-3 pr-4 whitespace-nowrap">
             <div class="flex items-center gap-2">
-              <Logo id={agent.id} href={agent.repo} />
+              <Logo id={agent.id} repository />
               <a
                 href={agent.release}
                 class="text-xs text-faint hover:text-muted hover:underline max-sm:hidden"
@@ -229,7 +223,7 @@
               ]}
             >
               {#if own === undefined}
-                <span class="text-faint">-</span>
+                <span class="text-faint" aria-label="Not measured">-</span>
               {:else}
                 <span class={lead ? "font-medium text-accent" : ""}>
                   {FORMATS[column.unit](own)}

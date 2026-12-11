@@ -13,6 +13,7 @@
 // in src/data, so the site runs while new data is collected. With --strict,
 // as for a build, it is an error.
 import { mkdir, readdir, rm } from "node:fs/promises";
+import { loadRegistry, loadReviews, requireHarnesses } from "./harnesses";
 
 // The format of the codebase data that src/codebase/data.ts reads: FORMAT in
 // codebase/data.py.
@@ -26,6 +27,19 @@ const strict = process.argv.includes("--strict");
 type Json = Record<string, any>;
 /** The files of src/data, by path. */
 const files = new Map<string, unknown>();
+const registry = await loadRegistry(`${root}harnesses`);
+const { reviews, profiles } = await loadReviews(
+  new URL("../src/harnesses/reviews/", import.meta.url).pathname,
+  registry.ids,
+);
+files.set("harnesses.json", registry.harnesses);
+files.set("harness-marks.json", registry.marks);
+files.set("harness-reviews.json", reviews);
+files.set("harness-features.json", profiles);
+files.set(
+  "github-stars.json",
+  await Bun.file(`${data}github-stars.json`).json(),
+);
 /** What the home page shows of each study: the day of its data, and the
  * headline numbers of each harness it covers. Each study loads its own data
  * apart. */
@@ -124,7 +138,7 @@ async function bench() {
     Object.fromEntries(keys.map((k) => [k, o[k]]));
   const map = (o: Json, f: (v: Json) => Json) =>
     Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
-  const TRIM: Record<string, (o: Json) => Json> = {
+  const TRIM = {
     "manifest.json": (m) => ({
       config: {
         versions: m.config.versions,
@@ -141,7 +155,7 @@ async function bench() {
     }),
     "summary.json": (s) => pick(s, "planned", "groups", "canary"),
     "profile.json": (p) => p,
-  };
+  } satisfies Record<string, (o: Json) => Json>;
   let date = "";
   for (const [name, trim] of Object.entries(TRIM)) {
     const file = Bun.file(`${data}bench/${run}/${name}`);
@@ -153,6 +167,47 @@ async function bench() {
   }
   files.set("bench/run.json", { id: run, date });
   home.bench = { date, agents: {} };
+
+  // Keep partial measurements separate from the full run and its archive.
+  let partial = null;
+  if (!process.env.RUN_BENCH) {
+    const dir = `${data}bench-partial/`;
+    const ids = (
+      await readdir(dir, { withFileTypes: true }).catch((error) => {
+        if (error.code !== "ENOENT") throw error;
+        return [];
+      })
+    )
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort()
+      .reverse();
+    for (const id of ids) {
+      const manifestFile = Bun.file(`${dir}${id}/manifest.json`);
+      const summaryFile = Bun.file(`${dir}${id}/summary.json`);
+      if (!(await manifestFile.exists()) || !(await summaryFile.exists()))
+        continue;
+      const manifest = await manifestFile.json();
+      const summary = await summaryFile.json();
+      const tiers = Object.values(manifest.config.tiers ?? {});
+      if (
+        !summary.planned ||
+        summary.finished !== summary.planned ||
+        manifest.config.smoke ||
+        tiers.length !== Object.keys(manifest.config.versions).length ||
+        !tiers.length ||
+        tiers.some((tier) => tier !== "partial")
+      )
+        continue;
+      partial = {
+        id,
+        manifest: TRIM["manifest.json"](manifest),
+        summary: TRIM["summary.json"](summary),
+      };
+      break;
+    }
+  }
+  files.set("bench/partial.json", partial);
 }
 
 /** The paths in src/data below `dir`. */
@@ -185,6 +240,35 @@ for (const [study, load] of Object.entries(STUDIES)) {
     home[study] = before[study];
   }
 }
+
+const overview = files.get("codebase/overview.json") as { id: string }[];
+const suiteExport = files.get("suite.json") as {
+  harnesses: Record<string, unknown>;
+};
+const manifest = files.get("bench/manifest.json") as {
+  config: {
+    versions: Record<string, string>;
+    images: { agents: Record<string, unknown> };
+  };
+};
+requireHarnesses(
+  registry.ids,
+  overview.map(({ id }) => id),
+  "Codebase data",
+);
+requireHarnesses(
+  registry.ids,
+  Object.keys(suiteExport.harnesses),
+  "Suite export",
+);
+requireHarnesses(
+  registry.ids,
+  [
+    ...Object.keys(manifest.config.versions),
+    ...Object.keys(manifest.config.images.agents),
+  ],
+  "Resources manifest",
+);
 
 async function write(path: string, json: unknown) {
   files.set(path, json);

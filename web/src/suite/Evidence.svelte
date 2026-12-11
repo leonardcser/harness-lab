@@ -40,7 +40,9 @@
               data-harness={agent}
               class="grid gap-x-4 gap-y-1 border-t border-line py-2 first:border-t-0 sm:grid-cols-[9rem_1fr]"
             >
-              <div class="pt-0.5"><Logo id={agent} size={12} /></div>
+              <div class="pt-0.5">
+                <Logo id={agent} size={12} repository />
+              </div>
               <ul class="flex min-w-0 flex-col gap-1.5">
                 {#each outcomes as outcome, n (n)}
                   <li class="min-w-0 text-xs leading-relaxed">

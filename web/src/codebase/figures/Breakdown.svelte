@@ -2,7 +2,7 @@
   // The mix of a harness's lines or commits, one bar each.
   import Stack from "../../charts/Stack.svelte";
   import Figure from "../../ui/Figure.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import { useComparison } from "../comparison.svelte";
   import { nameOf } from "../../lib/harnesses";
   import { count } from "../../lib/format";
   import { categories, commitTypes, parts } from "../colors";
@@ -22,15 +22,17 @@
     /** Harnesses whose commits mostly have no conventional type. */
     unclassified?: string[];
   } = $props();
-  const filter = useFilter();
+  const comparison = useComparison();
   const palette = $derived(palettes[kind]);
-  const informal = $derived(unclassified.filter((id) => filter.shown(id)));
+  const informal = $derived(
+    unclassified.filter((id) => comparison.includes(id)),
+  );
 </script>
 
 <Figure ruled wide {title}>
   <Stack
     rows={rows
-      .filter((r) => filter.shown(r.id))
+      .filter((r) => comparison.includes(r.id))
       .map((r) =>
         stackRow(
           r.id,

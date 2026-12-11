@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { readView, viewParams } from "../codebase/view";
-import { HOME, META } from "./meta";
-import { href, STUDIES } from "./route";
+import { HARNESSES_META, HOME, META } from "./meta";
+import { HARNESSES_PATH, href, STUDIES } from "./route";
 
 test("links lead to the static path of each page", () => {
   expect(href(null)).toBe("/harness-lab/");
+  expect(HARNESSES_PATH).toBe("/harness-lab/harnesses/");
   expect(href("bench")).toBe("/harness-lab/resources/");
   expect(href("codebase", "activity")).toBe("/harness-lab/codebase/activity/");
 });
@@ -27,6 +28,7 @@ test("the codebase view reads its params and leaves out its defaults", () => {
 test("every page has its own title and description", () => {
   const all = [
     HOME,
+    HARNESSES_META,
     ...STUDIES.flatMap((s) => s.pages.map(([p]) => META[s.id][p])),
   ];
   for (const meta of all) {

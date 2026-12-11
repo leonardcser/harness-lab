@@ -1,8 +1,9 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "Native, extended in Lua.",
-  text: "Lua plugins reload without a restart. Vim keys work in the prompt and the transcript. It has no subagents, sandbox or SDK.",
+  version: "0.8.1",
+  month: "2026-11",
+  source: "https://github.com/leonardcser/smelt/tree/v0.8.1",
   cells: {
     // At a glance
     language: yes("Rust"),
@@ -10,7 +11,7 @@ export default {
     license: yes("MIT"),
     windows: yes(),
     models: yes(
-      "Many",
+      "Multiple providers",
       "OpenAI, Anthropic, ChatGPT, Copilot, Kimi, Claude Code and any compatible API.",
     ),
     localModels: yes("Yes", "Ollama, vLLM, SGLang, llama.cpp and others."),
@@ -72,7 +73,9 @@ export default {
 
     // Safety
     asksFirst: yes(),
-    osSandbox: no(),
+    osSandbox: no(
+      "Not in 0.8.1. The unreleased main branch adds a shell filesystem sandbox with bubblewrap on Linux and Seatbelt on macOS. It does not isolate the network or sandbox plugins.",
+    ),
 
     // Extending
     plugins: yes("Lua", "Plugins reload without a restart."),
@@ -99,4 +102,4 @@ export default {
     ),
     diagrams: yes("Text", "Mermaid diagrams, drawn with text."),
   },
-} satisfies Profile;
+} satisfies Review;

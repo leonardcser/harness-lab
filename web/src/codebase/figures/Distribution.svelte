@@ -2,7 +2,7 @@
   // The share of a harness's items in each bucket of a scale.
   import Lines from "../../charts/Lines.svelte";
   import Figure from "../../ui/Figure.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import { useComparison } from "../comparison.svelte";
   import { bucket, bucketRange, hour, share } from "../../lib/format";
   import type { Series } from "../model";
 
@@ -18,12 +18,12 @@
     scale: "lines" | "hours";
     wide?: boolean;
   } = $props();
-  const filter = useFilter();
+  const comparison = useComparison();
 </script>
 
 <Figure ruled {wide} {title}>
   <Lines
-    series={series.filter((s) => filter.shown(s.id))}
+    series={series.filter((s) => comparison.includes(s.id))}
     xFormat={scale === "lines" ? bucket : hour}
     tipFormat={scale === "lines" ? (k) => `${bucketRange(k)} lines` : undefined}
     xTicks={scale === "lines"

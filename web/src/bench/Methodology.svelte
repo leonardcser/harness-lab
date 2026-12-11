@@ -28,7 +28,7 @@
       "Time from launch until a typed key shows on screen, with a warm file cache. At the first launch in a new home folder, and at a later launch, with the opencode and codex servers still running.",
     ],
     [
-      "Headless first response",
+      "Headless time to first request",
       "Time from launch until the first request to the model.",
     ],
     [
@@ -124,8 +124,8 @@
 <div class="max-w-3xl">
   <h1 class="text-3xl font-semibold tracking-tight">How the bench works</h1>
   <p class="mt-4 leading-relaxed text-muted">
-    A scripted model gives every agent the same work. So the benchmark measures
-    the agent, not the quality of its answers.
+    A scripted model gives every harness the same work. The benchmark measures
+    resource use, not the quality of the answers.
   </p>
 </div>
 
@@ -147,7 +147,7 @@
           <div
             class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)]"
           >
-            {@render box("Agent", "The real agent, with its own tools.")}
+            {@render box("Harness", "The real harness, with its own tools.")}
             {@render arrows("runs", "output")}
             {@render box("Workspace", "Files and commands that the calls use.")}
           </div>

@@ -3,21 +3,22 @@ import { SITE_PATH } from "./site.ts";
 // The studies and their pages. Each page is a static file at its own path;
 // a query holds view settings and a fragment an element of the page.
 
+export const HARNESSES_PATH = `${SITE_PATH}harnesses/`;
+
 export const STUDIES = [
   {
     id: "bench",
-    title: "Resources",
+    title: "resources",
     question: "What do they cost your machine?",
     pages: [
       ["", "Results"],
-      ["agents", "Agents"],
       ["methodology", "Method"],
     ],
   },
   {
     id: "suite",
-    title: "Suite",
-    question: "How do the agents behave?",
+    title: "suite",
+    question: "How do they behave?",
     pages: [
       ["", "Results"],
       ["methodology", "Method"],
@@ -25,7 +26,7 @@ export const STUDIES = [
   },
   {
     id: "codebase",
-    title: "Codebase",
+    title: "codebase",
     question: "How do they grow?",
     pages: [
       ["", "Results"],
@@ -59,3 +60,22 @@ export function href(
 
 export const studyOf = (id: StudyId): Study =>
   STUDIES.find((s) => s.id === id)!;
+
+/** Top-level destinations. Harnesses is a directory, not a benchmark study. */
+export type SectionId = StudyId | "harnesses";
+export const SECTIONS = [
+  {
+    id: "harnesses" as const,
+    title: "harnesses",
+    question: "What do they support?",
+    path: HARNESSES_PATH,
+  },
+  ...STUDIES.map(({ id, title, question }) => ({
+    id,
+    title,
+    question,
+    path: href(id),
+  })),
+];
+export const sectionOf = (id: SectionId) =>
+  SECTIONS.find((section) => section.id === id)!;

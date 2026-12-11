@@ -1,10 +1,10 @@
 // The pages for search engines: the home page and every page of each study.
-import { href, STUDIES } from "../lib/route";
+import { HARNESSES_PATH, href, STUDIES } from "../lib/route";
 import { SITE } from "../lib/site";
 
 export function GET() {
   const pages = STUDIES.flatMap((s) => s.pages.map(([p]) => href(s.id, p)));
-  const urls = [href(null), ...pages].map(
+  const urls = [href(null), HARNESSES_PATH, ...pages].map(
     (path) => `  <url><loc>${new URL(path, SITE).href}</loc></url>`,
   );
   return new Response(

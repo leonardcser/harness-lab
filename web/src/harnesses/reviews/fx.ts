@@ -1,8 +1,9 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "Small and embeddable.",
-  text: "It prints into your terminal like a normal command. It has no plugins, but you can use it as a library.",
+  version: "0.0.18",
+  month: "2026-11",
+  source: "https://github.com/vercel-labs/fx/tree/v0.0.18",
   cells: {
     // At a glance
     language: yes("Zig"),
@@ -10,7 +11,7 @@ export default {
     license: yes("Apache-2.0"),
     windows: no(),
     models: yes(
-      "Many",
+      "Multiple providers",
       "Vercel AI Gateway and Token Pass, ChatGPT and Grok plans, and any Chat Completions, Responses or Anthropic Messages API.",
     ),
     localModels: yes("Yes", "Any Chat Completions server, such as Ollama."),
@@ -67,7 +68,9 @@ export default {
       "Model review",
       "Routine work runs. A model checks the rest. Ask mode asks you.",
     ),
-    osSandbox: no(),
+    osSandbox: no(
+      "Approved commands run as host subprocesses. Permission review is not OS isolation.",
+    ),
 
     // Extending
     plugins: no("You can use it as a library instead."),
@@ -94,4 +97,4 @@ export default {
     latexMath: no(),
     diagrams: no(),
   },
-} satisfies Profile;
+} satisfies Review;

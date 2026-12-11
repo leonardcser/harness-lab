@@ -1,0 +1,4 @@
+name = "fx"
+repo = "https://github.com/vercel-labs/fx"
+light = "#868580"
+dark = "#8a8984"

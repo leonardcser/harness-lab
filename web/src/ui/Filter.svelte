@@ -1,16 +1,18 @@
 <script lang="ts">
   // The menu that picks the harnesses every study shows.
+  import { untrack } from "svelte";
   import { Icon } from "svelte-icons-pack";
   import { BsFunnel } from "svelte-icons-pack/bs";
-  import { showAll, toggle, useFilter } from "../lib/filter.svelte";
-  import { IDS } from "../lib/harnesses";
+  import { useFilter, type FilterScope } from "../lib/filter.svelte";
   import Logo from "./Logo.svelte";
 
-  const filter = useFilter();
+  let { scope = "site" }: { scope?: FilterScope } = $props();
+  const filter = untrack(() => useFilter(scope));
   const shown = filter.shown;
   let open = $state(false);
   let box = $state<HTMLDivElement>();
-  const count = $derived(IDS.filter(shown).length);
+  const action =
+    "flex-1 whitespace-nowrap px-2.5 py-1.5 text-left text-muted hover:bg-soft hover:text-fg disabled:pointer-events-none disabled:opacity-40";
 
   function outside(event: PointerEvent) {
     if (open && !box?.contains(event.target as Node)) open = false;
@@ -32,38 +34,53 @@
     <Icon src={BsFunnel} size={14} />
     <!-- The label follows the marks on <html>, so it is right before this
          island hydrates. -->
-    <span class="max-sm:sr-only [html[data-hide]_&]:hidden">All agents</span>
+    <span class="max-sm:sr-only [html[data-hide]_&]:hidden">All harnesses</span>
     <span
-      class="hidden tabular-nums after:content-(--agents) [html[data-hide]_&]:inline"
+      class="hidden tabular-nums after:content-(--harness-count) [html[data-hide]_&]:inline"
     ></span>
   </button>
   {#if open}
     <div
-      class="absolute top-full right-0 z-40 mt-2 w-48 border border-line bg-bg text-xs"
+      class="absolute top-full right-0 z-40 mt-2 flex max-h-[min(24rem,65dvh)] w-56 flex-col border border-line bg-bg text-xs"
       role="group"
-      aria-label="Agents to show"
+      aria-label="Harnesses to show"
     >
-      {#each IDS as id (id)}
-        <label
-          class="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5 hover:bg-soft"
-        >
-          <input
-            type="checkbox"
-            class="check"
-            checked={shown(id)}
-            disabled={shown(id) && count === 1}
-            onchange={() => toggle(id)}
-          />
-          <Logo {id} />
-        </label>
-      {/each}
-      <div class="border-t border-line">
+      <div class="min-h-0 overflow-y-auto">
+        {#each filter.ids as id (id)}
+          <label
+            class="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5 hover:bg-soft"
+          >
+            <input
+              type="checkbox"
+              class="check"
+              checked={shown(id)}
+              onchange={() => filter.toggle(id)}
+            />
+            <Logo {id} />
+          </label>
+        {/each}
+      </div>
+      <div class="flex shrink-0 border-t border-line">
         <button
-          onclick={showAll}
+          onclick={() => filter.setAll(true)}
           disabled={!filter.hidden.length}
-          class="w-full px-2.5 py-1.5 text-left text-muted hover:bg-soft hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+          class={action}
         >
-          Show all
+          Select all
+        </button>
+        <button
+          onclick={() => filter.setAll(false)}
+          disabled={filter.hidden.length === filter.ids.length}
+          class={[action, "border-l border-line"]}
+        >
+          Clear all
+        </button>
+        <button
+          onclick={filter.reset}
+          disabled={filter.isDefault}
+          class={[action, "border-l border-line"]}
+        >
+          Reset
         </button>
       </div>
     </div>

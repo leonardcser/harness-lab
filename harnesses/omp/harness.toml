@@ -1,0 +1,4 @@
+name = "omp"
+repo = "https://github.com/can1357/oh-my-pi"
+light = "#8b5cf6"
+dark = "#a78bfa"

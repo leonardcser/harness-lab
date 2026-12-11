@@ -1,0 +1,4 @@
+name = "codex"
+repo = "https://github.com/openai/codex"
+light = "#1f1f1e"
+dark = "#cfcec8"

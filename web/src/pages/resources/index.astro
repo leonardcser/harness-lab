@@ -20,11 +20,13 @@ import {
 } from "../../bench/findings";
 import {
   CLOCK_GHZ,
+  COMPARISON,
+  PARTIAL,
   PERMALINK,
-  RUN,
   RUN_DATE,
   RUN_ID,
   agentsOf,
+  firstRequests,
   marks,
   pick,
   point,
@@ -43,17 +45,17 @@ import {
 } from "../../bench/splits";
 import Overview from "../../bench/Overview.svelte";
 import Why from "../../bench/Why.svelte";
-import { releaseUrl, repoOf, type Agent } from "../../bench/agents";
+import { releaseUrl } from "../../lib/harness-links";
 import Base from "../../layouts/Base.astro";
 import { sortStack } from "../../lib/stack";
 import { count, minutes } from "../../lib/format";
-import { href } from "../../lib/route";
+import { HARNESSES_PATH, href } from "../../lib/route";
 import { SITE_PATH } from "../../lib/site";
 import PageHead from "../../ui/PageHead.svelte";
 import Section from "../../ui/Section.svelte";
 import { versionOf } from "../../bench/data";
 
-const { summary, manifest } = RUN;
+const { summary, manifest } = COMPARISON;
 const agents = agentsOf(manifest);
 const startup = pick(summary, "startup", "tui", 0);
 const cold = pick(summary, "start-memory", "headless", 0);
@@ -96,7 +98,7 @@ const text = [...growth.values()]
   .map((g) => g.metrics[`session_text_bytes_after_${turns}`]?.median)
   .find((v) => v !== undefined);
 const idleRate = idleRows(idle);
-/** The quits of each agent, in the order that a session reaches them. */
+/** The quits of each harness, in the order that a session reaches them. */
 const quits = [
   { label: "at start", groups: startup },
   { label: "after the task", groups: tui },
@@ -111,7 +113,7 @@ const quitSeries = sortSeries(
     }),
   })),
 );
-const { fewest, most } = repeats(RUN);
+const { fewest, most } = repeats(COMPARISON);
 const runs = fewest === most ? `${most}` : `${fewest} to ${most}`;
 const machine = `${manifest.machine.cpu.replace(/ \d+-Core Processor$/, "")} at ${CLOCK_GHZ} GHz`;
 const ZONES = [
@@ -121,12 +123,11 @@ const ZONES = [
 ];
 const MIB = 2 ** 20;
 const table = {
-  groups: overview(RUN),
+  groups: overview(COMPARISON),
   agents: agents.map((id) => ({
     id,
     version: versionOf(manifest, id),
-    repo: repoOf(id as Agent),
-    release: releaseUrl(id as Agent, versionOf(manifest, id)),
+    release: releaseUrl(id, versionOf(manifest, id)),
   })),
 };
 
@@ -156,23 +157,26 @@ const archived = `(() => {
     .
   </p>
   <script is:inline set:html={archived}></script>
-  <PageHead study="bench">
-    Every agent does the same scripted work in the same container, on 2 reserved
-    cores and 4 GiB. Lower is better.{" "}
+  <PageHead section="bench">
+    Resource use on startup and during scripted coding work. Lower is better. A
+    dash means the harness was not measured for that check.{" "}
     <a class="link" href={href("bench", "methodology")}>
       How it works
     </a>
     {"."}
     <Fragment slot="facts">
       <span class="flex items-center gap-2">
-        Run of {RUN_DATE}
+        {PARTIAL ? "Full run" : "Run of"} {RUN_DATE}
         <CopyLink
           client:idle
           href={PERMALINK}
-          title="Copy a permanent link to this run, which never changes"
+          title="Copy a link to the full run"
         />
       </span>
-      <span>{agents.length} agents</span>
+      {PARTIAL && (
+        <span>Partial run {PARTIAL.manifest.started_utc.slice(0, 10)}</span>
+      )}
+      <span>{agents.length} harnesses</span>
       <span>
         {count(summary.planned)} cases, {runs} runs each
       </span>
@@ -182,14 +186,14 @@ const archived = `(() => {
 
   <Section
     title="Overview"
-    description="The median of each question. Blue marks a lead: all the agent's runs beat all runs of the next agent by at least 10%. Agents with as many leads share a rank. Click a column to sort."
+    description="The median of each question. Blue marks a lead: all the harness's runs beat all runs of the next harness by at least 10%. Harnesses with as many leads share a rank. Click a column to sort."
     wide
   >
     <Overview client:load {...table} />
     <p class="mt-6 text-xs leading-relaxed text-muted">
-      The agents do not all do the same things, and an agent with fewer features
-      can cost less.{" "}
-      <a href={href("bench", "agents")} class="link">
+      Not all harnesses support the same features, and those with fewer features
+      may use fewer resources.{" "}
+      <a href={HARNESSES_PATH} class="link">
         Compare their features
       </a>
       .
@@ -198,7 +202,7 @@ const archived = `(() => {
 
   <Section
     title="Start"
-    description="How fast each agent starts, and how much memory and disk it needs."
+    description="How fast each harness starts, and how much memory and disk it needs."
   >
     <div class="grid grid-cols-1 gap-x-(--gap-x) gap-y-(--gap-y) [--gap-x:--spacing(10)] [--gap-y:--spacing(12)] xl:grid-cols-2">
       <Bar
@@ -221,9 +225,9 @@ const archived = `(() => {
       <div class="xl:col-start-2 xl:row-start-1">
         <Bar
           client:load
-          title="Headless first response"
-          note="Time from launch until the first request to the model, with settings as flags. Log scale."
-          rows={rows(headless, "first_request_seconds")}
+          title="Headless time to first request"
+          note="Time from launch until the first request to the model. Partial runs use a cold file cache. Log scale."
+          rows={rows(firstRequests(summary), "first_request_seconds")}
           unit="seconds"
           aligned
         />
@@ -239,7 +243,7 @@ const archived = `(() => {
         <Parts
           client:idle
           title="Install size"
-          note="Disk space of the official install. For pi, this includes Node.js. Hover a part for its files."
+          note="Disk space added by the install, plus first-launch files where measured. Hover a part for its files."
           rows={install}
           parts="install"
         >
@@ -339,7 +343,7 @@ const archived = `(() => {
 
   <Section
     title="New sessions"
-    description={`${sessions} sessions in one process, each started with the agent's new-session command. It shows memory that finished sessions leave behind.`}
+    description={`${sessions} sessions in one process, each started with the harness's new-session command. It shows memory that finished sessions leave behind.`}
   >
     <Trend
       client:idle
@@ -358,8 +362,8 @@ const archived = `(() => {
       {idleRate.length > 0 && (
         <Idle
           client:idle
-          title="What wakes an idle agent"
-          note="Two seconds of idle. Each tick is a timer from the agent's source, as tall as the CPU time of one wake-up. Wake-ups/s counts all threads over the whole idle. CPU/s is CPU time per second of idle, after the first 30 s. No agent draws while idle."
+          title="What wakes an idle harness"
+          note="Two seconds of idle. Each tick is a timer from the harness's source, as tall as the CPU time of one wake-up. Wake-ups/s counts all threads over the whole idle. CPU/s is CPU time per second of idle, after the first 30 s. No harness redraws while idle."
           rows={idleRate}
           timers={TIMERS}
         >
@@ -369,7 +373,7 @@ const archived = `(() => {
       <Trend
         client:idle
         title="CPU time"
-        note="CPU time since the agent went idle."
+        note="CPU time since the harness went idle."
         xTicks="points"
         series={series(idle, "idle_cpu_seconds_after_")}
         xLabel="idle for"
@@ -400,7 +404,10 @@ const archived = `(() => {
   </Section>
 
   {quitSeries.length > 0 && (
-    <Section title="Quit" description="How fast each agent exits after /quit.">
+    <Section
+      title="Quit"
+      description="How fast each harness exits after /quit."
+    >
       <Trend
         client:idle
         title="Time to quit"

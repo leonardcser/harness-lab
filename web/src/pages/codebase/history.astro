@@ -26,6 +26,7 @@ const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
       harnesses={full.map((h) => ({ id: h.id, ages: h.ages }))}
     />
     <Churn
+      client:idle
       harnesses={full.map((h) => ({
         id: h.id,
         churn: ranked(h.churn).slice(0, 8),

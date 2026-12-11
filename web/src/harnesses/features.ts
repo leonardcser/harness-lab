@@ -1,7 +1,8 @@
 // Every row of the agent tables, in order. Each agent file has one cell per
 // row.
 
-export type Level = "yes" | "some" | "no";
+export type Level = "yes" | "some" | "no" | "unknown";
+export const unverified = { level: "unknown", text: "Not verified" } as const;
 /** `text` fits on one line. `detail` tells more on hover. */
 export type Cell = { level: Level; text: string; detail?: string };
 
@@ -31,13 +32,13 @@ export const FEATURES = {
   nativeBinary: {
     group: "At a glance",
     label: "Native binary",
-    hint: "Compiled to machine code. No JavaScript runtime.",
+    hint: "Compiled to machine code, not a program running on JavaScript or Python, even if the runtime is bundled.",
   },
   license: { group: "At a glance", label: "License" },
   windows: {
     group: "At a glance",
     label: "Windows",
-    hint: "All seven run on macOS and Linux.",
+    hint: "Whether the reviewed CLI runs on Windows.",
   },
   models: { group: "At a glance", label: "Models" },
   localModels: {
@@ -48,7 +49,7 @@ export const FEATURES = {
   tools: {
     group: "At a glance",
     label: "Tools",
-    hint: "The tools that the model can call by default, without MCP servers, read from the first request of each agent in the benchmark. Hover a number for the names.",
+    hint: "Built-in tools available to the model, without user-added MCP servers. Counts are shown when the default set can be verified.",
   },
   sessionData: {
     group: "At a glance",
@@ -196,13 +197,9 @@ export const FEATURES = {
 >;
 export type FeatureId = keyof typeof FEATURES;
 
-/** What an agent file holds. */
-export type Profile = {
-  /** A few words, as the title of the agent's card. */
-  tagline: string;
-  /** A few plain sentences under the tagline. */
-  text: string;
-  /** What comes before the version in a release tag. The default is "v". */
-  tagPrefix?: string;
-  cells: Record<FeatureId, Cell>;
+export type Review = {
+  version: string;
+  month: string;
+  source: string;
+  cells: Partial<Record<FeatureId, Cell>>;
 };

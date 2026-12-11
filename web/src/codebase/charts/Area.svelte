@@ -21,12 +21,16 @@
     order,
     color,
     height = 200,
+    calendar,
+    percent = false,
   }: {
     rows: Dated[];
     /** Labels in stack order, bottom first. Others fold into the last label. */
     order: string[];
     color: (label: string) => string;
     height?: number;
+    calendar?: [number, number];
+    percent?: boolean;
   } = $props();
 
   const BOTTOM = 18;
@@ -51,20 +55,24 @@
   });
   const y = $derived(
     scaleLinear(
-      [0, Math.max(1, ...samples.map((s) => s.total))],
+      [0, percent ? 1 : Math.max(1, ...samples.map((s) => s.total))],
       [height - BOTTOM, TOP],
     ).nice(4),
   );
   const yTicks = $derived(y.ticks(4));
-  const domain = $derived<[number, number]>([
-    samples[0]?.x ?? 0,
-    Math.max(samples.at(-1)?.x ?? 1, (samples[0]?.x ?? 0) + 1),
-  ]);
+  const domain = $derived<[number, number]>(
+    calendar ?? [
+      samples[0]?.x ?? 0,
+      Math.max(samples.at(-1)?.x ?? 1, (samples[0]?.x ?? 0) + 1),
+    ],
+  );
   const x = $derived(xScale("time", domain, [0, 1]));
   const layers = $derived(
     stack<Sample>()
       .keys(order)
-      .value((s, key) => s.parts.get(key) ?? 0)(samples),
+      .value(
+        (s, key) => (s.parts.get(key) ?? 0) / (percent ? s.total || 1 : 1),
+      )(samples),
   );
   const shape = $derived(
     area<[number, number] & { data: Sample }>()
@@ -82,11 +90,13 @@
 {#if samples.length}
   <TimePlot
     {height}
-    label="Stacked lines of code over time"
+    label={percent
+      ? "Share of surviving lines by age"
+      : "Stacked lines of code over time"}
     {domain}
     {yTicks}
     {y}
-    formatY={compact}
+    formatY={percent ? share : compact}
     {probe}
     clear={() => (hover = null)}
     tipX={hover ? x(hover.x) : undefined}

@@ -34,7 +34,7 @@
     more?: Snippet;
   } = $props();
 
-  const filter = useFilter();
+  const filter = useFilter("bench");
 </script>
 
 <Figure {title} {note} {more}>

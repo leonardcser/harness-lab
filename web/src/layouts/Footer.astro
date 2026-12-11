@@ -1,0 +1,62 @@
+---
+import { Icon } from "svelte-icons-pack";
+import { FiArrowUpRight } from "svelte-icons-pack/fi";
+import { href, SECTIONS } from "../lib/route";
+import { REPO } from "../lib/site";
+import Mark from "../ui/Mark.svelte";
+
+const groups = [
+  { label: "explore", links: SECTIONS },
+  {
+    label: "project",
+    arrow: FiArrowUpRight,
+    links: [
+      { title: "raw data", path: `${REPO}/tree/main/data` },
+      { title: "source code", path: REPO },
+      { title: "report an issue", path: `${REPO}/issues` },
+    ],
+  },
+];
+---
+
+<footer class="border-t border-line">
+  <div class="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-2">
+    <div>
+      <a
+        href={href(null)}
+        class="inline-flex items-center gap-2.5 text-sm font-semibold"
+      >
+        <Mark of="lab" />
+        harness lab
+      </a>
+      <p class="mt-2 max-w-xs text-sm leading-relaxed text-muted">
+        Open data on coding harness features, resource use, behavior, and code
+        history.
+      </p>
+    </div>
+    <nav class="grid grid-cols-2 gap-6 text-sm" aria-label="Footer">
+      {groups.map(({ label, arrow, links }) => (
+        <div>
+          <h2 class="mb-1 font-semibold">{label}</h2>
+          <ul>
+            {links.map((link) => (
+              <li>
+                <a
+                  href={link.path}
+                  class="inline-flex items-center gap-1.5 py-1 text-muted transition-colors hover:text-fg"
+                >
+                  {link.title}
+                  {arrow && (
+                    <span class="shrink-0 text-faint" aria-hidden="true">
+                      <Icon src={arrow} size="12" />
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+</footer>

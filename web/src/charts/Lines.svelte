@@ -73,6 +73,9 @@
 
   const TOP = 8;
   const LOGO = 11;
+  const ICON_X = 13;
+  const LABEL_X = ICON_X + LOGO + 4;
+  const LABEL_GAP = 16;
   const END = 150;
   const SPAN = 1000;
   const bottom = $derived(xLabel ? 38 : 24);
@@ -127,7 +130,7 @@
         ? xs
         : (xTicks ?? scale.ticks(Math.max(2, Math.floor(room / 70))));
     const fitted = fitTicks(
-      candidates.filter((v) => v >= domain[0] && v <= xs.at(-1)!),
+      candidates.filter((v) => v >= domain[0] && v <= domain[1]),
       scale,
       format,
       room,
@@ -169,11 +172,12 @@
   const labelY = $derived(
     spread(
       ends.map((p) => at(p.y!)),
-      13,
+      LABEL_GAP,
       TOP,
       height - bottom,
     ),
   );
+  const rightLabels = $derived(latest && labelY.length > 0);
   const summary = $derived(
     latest
       ? drawn
@@ -231,7 +235,7 @@
       <div
         class={[
           "absolute inset-y-0 right-2",
-          latest && "@min-[35rem]:right-(--ends)",
+          rightLabels && "@min-[35rem]:right-(--ends)",
         ]}
         style:left={`${left}px`}
         style:--ends={`${END}px`}
@@ -335,7 +339,7 @@
               {/if}
             </g>
           {/each}
-          {#if latest}
+          {#if rightLabels}
             <svg
               x="100%"
               width={END}
@@ -351,10 +355,10 @@
                 >
                   <!-- The hover target: the whole label, gaps included. -->
                   <rect
-                    x="13"
-                    y={labelY[i]! - 6.5}
-                    width={END - 13}
-                    height="13"
+                    x={ICON_X}
+                    y={labelY[i]! - LABEL_GAP / 2}
+                    width={END - ICON_X}
+                    height={LABEL_GAP}
                     fill="transparent"
                   />
                   {#if Math.abs(labelY[i]! - at(end.y!)) > 1}
@@ -368,7 +372,7 @@
                     />
                   {/if}
                   <foreignObject
-                    x="13"
+                    x={ICON_X}
                     y={labelY[i]! - LOGO / 2}
                     width={LOGO}
                     height={LOGO}
@@ -378,7 +382,7 @@
                     </div>
                   </foreignObject>
                   <text
-                    x={13 + LOGO + 4}
+                    x={LABEL_X}
                     y={labelY[i]}
                     dy="0.35em"
                     class="text-[11px]"
@@ -439,8 +443,8 @@
   </div>
   <ul
     class={[
-      "mt-3 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-1.5 text-xs",
-      latest && "@min-[35rem]:hidden",
+      "mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] gap-x-6 gap-y-2 text-xs",
+      rightLabels && "@min-[35rem]:hidden",
     ]}
   >
     {#each drawn as s, i (s.id)}

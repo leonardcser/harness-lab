@@ -2,8 +2,7 @@
   // The causes behind a chart, folded under it. Each agent gets its class and
   // one sentence, with the source line where there is one.
   import type { Snippet } from "svelte";
-  import type { Agent } from "./agents";
-  import type { Topic } from "./findings";
+  import type { Agent, Topic } from "./findings";
   import Logo from "../ui/Logo.svelte";
 
   let {

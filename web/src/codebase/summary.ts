@@ -1,6 +1,7 @@
 // The numbers of the table on the first page.
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
+import { starsOf } from "../lib/stars";
 import { age, recentCommits, type Harness, type Snapshot } from "./model";
 
 export interface SummaryRow {
@@ -11,7 +12,7 @@ export interface SummaryRow {
   /** The path of the line of lines over time. */
   spark: string;
   /** One value per column of the table. */
-  values: number[];
+  values: (number | undefined)[];
   /** The commit at the tip, in full. */
   sha: string;
 }
@@ -39,6 +40,7 @@ export const summaryRow = (h: Harness): SummaryRow => ({
   sha: h.tip,
   spark: spark(h),
   values: [
+    starsOf(h.id),
     age(h),
     h.commits,
     recentCommits(h),

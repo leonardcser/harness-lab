@@ -5,16 +5,16 @@
   // plans stay in their place, so the page shows the whole spec.
   //
   // The markup is static and holds every agent, level and variant. Agents
-  // hide through `data-harness`. client.ts handles the reader's filters, the
-  // open rows and the area menu by setting attributes: `data-off` marks what
-  // the filters hide, `data-open` an open row.
+  // hide through `data-harness`. `data-off` marks what the filters hide;
+  // `data-open` marks an expanded row.
+  import HarnessColumnHeading from "../ui/HarnessColumnHeading.svelte";
   import Logo from "../ui/Logo.svelte";
+  import SortButton from "../ui/SortButton.svelte";
   import Prose from "./Prose.svelte";
   import { href } from "../lib/route";
   import {
     AGENTS,
     releaseUrl,
-    repoOf,
     CHECKS,
     GRADED,
     NUMBERS,
@@ -111,7 +111,7 @@
   const summaries = AGENTS.map((agent) => ({
     agent,
     ...summaryOf(agent, CELLS),
-  }));
+  })).sort((a, b) => b.count.fail - a.count.fail);
   // The most of each outcome, which fills its bar.
   const highest = Object.fromEntries(
     COUNTS.map(({ tone }) => [
@@ -163,7 +163,7 @@
     <col style:width="var(--first)" />
     {#each AGENTS as agent (agent)}<col
         data-col={agent}
-        style:width="calc((100% - var(--first)) / var(--shown, {AGENTS.length}))"
+        style:width="calc((100% - var(--first)) / max(1, var(--shown, {AGENTS.length})))"
       />{/each}
   </colgroup>
 {/snippet}
@@ -178,6 +178,10 @@
   <!-- One row per agent: how its judged variants came out. A row with
        problems opens to them: the checks it fails or has a gap in, which lead
        to each check's row. -->
+  <p class="mb-3 text-xs text-muted">
+    Outcomes count test variants. Problems counts distinct checks with a fail or
+    gap.
+  </p>
   <div class="overflow-x-auto">
     <table class="summary w-full text-sm tabular-nums">
       <thead>
@@ -185,7 +189,7 @@
           <th
             class="sticky left-0 bg-bg py-2 pr-2 text-left font-normal text-muted sm:pr-4"
           >
-            Agent
+            Harness
           </th>
           {#each COUNTS as { tone, label, wide } (tone)}
             <th
@@ -193,17 +197,28 @@
                 "px-2 py-2 text-right font-normal text-muted sm:px-3",
                 wide && "max-sm:hidden",
               ]}
+              data-summary-sort={tone}
+              aria-sort={tone === "fail" ? "descending" : undefined}
             >
-              {label}
+              <SortButton {label} active={tone === "fail"} reversed={false} />
             </th>
           {/each}
-          <th class="py-2 pl-2 text-right font-normal text-muted sm:pl-3">
-            Problems
+          <th
+            class="py-2 pl-2 text-right font-normal text-muted sm:pl-3"
+            data-summary-sort="problems"
+          >
+            <SortButton label="Problems" active={false} reversed={false} />
           </th>
         </tr>
       </thead>
       {#each summaries as { agent, count, problems } (agent)}
-        <tbody data-harness={agent}>
+        <tbody
+          data-harness={agent}
+          data-summary-values={JSON.stringify({
+            ...count,
+            problems: problems.length,
+          })}
+        >
           <tr
             class={[
               "group/row border-b border-line bg-bg transition-colors hover:bg-soft data-[open]:bg-soft",
@@ -232,7 +247,7 @@
                 {:else}
                   <span class="-ml-1 size-5" aria-hidden="true"></span>
                 {/if}
-                <Logo id={agent} href={repoOf(agent)} />
+                <Logo id={agent} repository />
                 <span class="text-xs text-faint max-sm:hidden">
                   {@render version(agent)}
                 </span>
@@ -265,9 +280,7 @@
             </td>
           </tr>
           {#if problems.length}
-            {@const kinds = PROBLEM_KINDS.filter(({ tone }) =>
-              problems.some((p) => p.tone === tone),
-            )}
+            {@const kinds = PROBLEM_KINDS.filter(({ tone }) => count[tone] > 0)}
             <!-- The problems, fails and then gaps, each in the order of the
                  spec. One kind alone flows into two columns. -->
             <tr class="detail border-b border-line bg-soft">
@@ -279,7 +292,9 @@
                   ]}
                 >
                   {#each kinds as { tone, label, dot } (tone)}
-                    {@const some = problems.filter((p) => p.tone === tone)}
+                    {@const checks = problems.filter(
+                      (problem) => problem[tone] > 0,
+                    )}
                     <div class="min-w-0">
                       <h3
                         class="flex items-center gap-2 text-xs font-medium text-muted"
@@ -290,7 +305,10 @@
                         ></span>
                         {label}
                         <span class="font-normal text-faint">
-                          {some.length}
+                          {count[tone]}
+                          {count[tone] === 1 ? "variant" : "variants"}
+                          across {checks.length}
+                          {checks.length === 1 ? "check" : "checks"}
                         </span>
                       </h3>
                       <ul
@@ -299,7 +317,8 @@
                           kinds.length === 1 && "gap-x-12 md:columns-2",
                         ]}
                       >
-                        {#each some as { check } (check.id)}
+                        {#each checks as problem (problem.check.id)}
+                          {@const { check } = problem}
                           <li class="break-inside-avoid border-t border-line">
                             <a
                               href={href("suite", "", { at: check.id })}
@@ -315,7 +334,8 @@
                               <span
                                 class="text-xs text-faint max-sm:col-start-2 max-sm:mt-0.5"
                               >
-                                {check.level}
+                                {check.level} · {problem[tone]}
+                                {problem[tone] === 1 ? "variant" : "variants"}
                               </span>
                             </a>
                           </li>
@@ -385,19 +405,19 @@
                   </div>
                 </th>
                 {#each AGENTS as agent (agent)}
+                  {@const v = SUITE.harnesses[agent]!.version}
                   <th
                     data-harness={agent}
                     class={[
                       line,
-                      "overflow-hidden px-0 pt-3 pb-2.5 text-left text-xs font-normal",
+                      "overflow-hidden px-2.5 pt-3 pb-2.5 text-left align-top font-normal",
                     ]}
                   >
-                    <div class="px-2.5">
-                      <Logo id={agent} size={14} href={repoOf(agent)} />
-                      <div class="mt-0.5 truncate text-[11px] text-faint">
-                        {@render version(agent)}
-                      </div>
-                    </div>
+                    <HarnessColumnHeading
+                      id={agent}
+                      version={v}
+                      versionUrl={releaseUrl(agent, v)}
+                    />
                   </th>
                 {/each}
               </tr>

@@ -1,6 +1,7 @@
 // The headline measures of a run: the columns of the overview table.
 import {
   agentsOf,
+  firstRequests,
   marks,
   pick,
   single,
@@ -40,6 +41,7 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
   };
   const rate = taskRate(summary);
   const firstLaunch = metric("startup", "tui", 0, () => "first_launch_bytes");
+  const requests = firstRequests(summary);
   const lastIdle =
     marks(
       summary.groups.filter((g) => g.question === "idle"),
@@ -50,11 +52,18 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
       label: "Start",
       measures: [
         {
-          label: "Startup",
-          name: "startup time",
+          label: "TUI startup",
+          name: "TUI startup time",
           unit: "seconds",
           floor: MS,
           stat: metric("startup", "tui", 0, () => "input_ready_seconds"),
+        },
+        {
+          label: "Headless start",
+          name: "headless time to first request",
+          unit: "seconds",
+          floor: MS,
+          stat: (agent) => requests.get(agent)?.metrics.first_request_seconds,
         },
         {
           label: "Memory",
@@ -65,7 +74,7 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
         },
         {
           label: "Install",
-          name: "disk after the first launch",
+          name: "install size",
           unit: "bytes",
           floor: MIB,
           stat: (a) => {

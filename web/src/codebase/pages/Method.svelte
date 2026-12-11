@@ -13,10 +13,10 @@
     How the codebase study works
   </h1>
   <p class="mt-4 leading-relaxed text-muted">
-    A script reads the Git repository of each open-source agent and counts its
+    A script reads the Git repository of each open-source harness and counts its
     nonblank lines at every commit. It does not run the code, and it does not
     measure test coverage. The rules use file paths and file contents only, with
-    no list per agent, so new code is classed the same way as old code.
+    no list per harness, so new code is classed the same way as old code.
     <a class="link" href={CODE}>See the script</a>.
   </p>
 </div>
@@ -118,8 +118,8 @@
   <Section title="How it runs" description="Every Monday, on GitHub.">
     <ul class="list-disc space-y-2 pl-5 text-muted">
       <li>
-        A GitHub workflow runs every Monday at 03:00 UTC, one job per agent. It
-        reads only the commits that are new since the last run.
+        A GitHub workflow runs every Monday at 03:00 UTC, one job per harness.
+        It reads only the commits that are new since the last run.
       </li>
       <li>
         New data replaces the old only if it passes checks. For example, the
@@ -127,12 +127,13 @@
         must not change.
       </li>
       <li>
-        If the collection of an agent fails, that agent keeps its last data, and
+        If collection fails for a harness, the previous data stays in place, and
         the run reports the failure.
       </li>
       <li>
-        To add an agent, add a file to
-        <code class={code}>codebase/harnesses/</code> with its repository and branch.
+        Register the harness in <code class={code}>harnesses/</code>, then add
+        its ID and branch through a file in
+        <code class={code}>codebase/harnesses/</code>.
       </li>
     </ul>
   </Section>

@@ -30,7 +30,7 @@
     more?: Snippet;
   } = $props();
 
-  const filter = useFilter();
+  const filter = useFilter("bench");
   const shown = (r: Row) => filter.shown(r.id);
 </script>
 

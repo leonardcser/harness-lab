@@ -1,8 +1,11 @@
 // What a person found, with the recipes in RELEASE.md, at the versions in the benchmark:
 // the cause behind each chart and the numbers that the bench cannot measure.
 
-import { repoOf, tagOf, type Agent } from "./agents";
+import { repoOf, tagOf } from "../lib/harness-links";
 import type { FirstLaunchFiles, Piece } from "./splits";
+
+export type Agent =
+  "claude-code" | "codex" | "fx" | "omp" | "opencode" | "pi" | "smelt";
 
 export type Source = { label: string; href?: string };
 

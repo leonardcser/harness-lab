@@ -1,21 +1,25 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "Minimal, extended in TypeScript.",
-  text: "It has no subagents and does not ask before it acts. Extensions can change most of it.",
+  version: "1.7.0",
+  month: "2026-11",
+  source: "https://github.com/earendil-works/pi/tree/v1.7.0",
   cells: {
     // At a glance
     language: yes("TypeScript, Node"),
     nativeBinary: no("Runs on Node.js 22.19 or newer."),
     license: yes("MIT"),
     windows: yes(),
-    models: yes("30+ providers", "API keys and subscription logins."),
+    models: yes("Multiple providers", "API keys and subscription logins."),
     localModels: yes(
       "Yes",
       "llama.cpp is built in. Ollama, LM Studio and others work through models.json.",
     ),
     tools: tools("bash", "edit", "read", "write"),
-    sessionData: yes("JSONL"),
+    sessionData: yes(
+      "JSONL",
+      "Compatible terminals can reopen a saved session after a terminal restart, with its original tool restrictions and instructions.",
+    ),
 
     // Sessions
     fullHistory: no("Shows what compaction kept."),
@@ -82,4 +86,4 @@ export default {
     ),
     diagrams: yes("Text", "Mermaid diagrams, drawn with text."),
   },
-} satisfies Profile;
+} satisfies Review;

@@ -1,0 +1,4 @@
+name = "opencode"
+repo = "https://github.com/anomalyco/opencode"
+light = "#4f69dd"
+dark = "#7189f8"

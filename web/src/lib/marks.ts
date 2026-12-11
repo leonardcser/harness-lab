@@ -1,10 +1,11 @@
-import type { StudyId } from "./route";
+import type { SectionId } from "./route";
 
 export const MARK_SIZE = 14;
-export type MarkId = StudyId | "lab";
+export type MarkId = SectionId | "lab";
 
 type Block = [x: number, y: number, width: number, height: number];
-type Tone = "fg" | "accent" | "remove" | "added";
+type Tone = "fg" | "accent" | "harnesses-accent" | "remove" | "added";
+type MarkBlocks = Partial<Record<Tone, Block[]>>;
 
 const suiteCenter: Block = [5.25, 5.25, 3.5, 3.5];
 const suiteOffsets = [0.25, suiteCenter[0], 10.25];
@@ -17,7 +18,7 @@ const bracketArm = suiteCenter[0] - bracketWeight;
 const farArm = suiteCenter[0] + suiteCenter[2];
 const farEdge = MARK_SIZE - bracketWeight;
 
-const marks: Record<MarkId, Partial<Record<Tone, Block[]>>> = {
+const marks: Record<MarkId, MarkBlocks> = {
   lab: {
     fg: [
       [0, 0, bracketWeight, MARK_SIZE],
@@ -34,6 +35,15 @@ const marks: Record<MarkId, Partial<Record<Tone, Block[]>>> = {
       ([x, y]) => x !== suiteCenter[0] || y !== suiteCenter[1],
     ),
     remove: [suiteCenter],
+  },
+  harnesses: {
+    fg: [
+      [0, 0, 9, 3],
+      [0, 3, 3, 6],
+      [5, 11, 9, 3],
+      [11, 5, 3, 6],
+    ],
+    "harnesses-accent": [[5, 5, 4, 4]],
   },
   bench: {
     fg: [

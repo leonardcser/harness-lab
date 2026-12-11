@@ -1,8 +1,9 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "The official agent for Claude.",
-  text: "It has plugins, hooks, subagents and file checkpoints. It is closed source.",
+  version: "2.1.332",
+  month: "2026-11",
+  source: "https://code.claude.com/docs/en/overview",
   cells: {
     // At a glance
     language: yes("TypeScript, Bun"),
@@ -10,12 +11,12 @@ export default {
     license: { level: "no", text: "Proprietary" },
     windows: yes(),
     models: some(
-      "Claude only",
-      "Other models need an Anthropic-compatible proxy.",
+      "Claude, custom",
+      "Claude is the default. Other models need an Anthropic-compatible gateway.",
     ),
-    localModels: some(
-      "Through a proxy",
-      "It needs an Anthropic-compatible proxy.",
+    localModels: yes(
+      "Yes",
+      "Ollama documents connecting Claude Code to its local Anthropic-compatible API.",
     ),
     tools: tools(
       "Agent",
@@ -88,7 +89,10 @@ export default {
 
     // Safety
     asksFirst: yes(),
-    osSandbox: some("Opt-in", "Seatbelt on macOS, bubblewrap on Linux."),
+    osSandbox: some(
+      "Opt-in",
+      "Seatbelt on macOS and bubblewrap on Linux or WSL2. The native Windows CLI runs shell commands without this sandbox.",
+    ),
 
     // Extending
     plugins: yes(
@@ -127,4 +131,4 @@ export default {
     ),
     diagrams: no(),
   },
-} satisfies Profile;
+} satisfies Review;

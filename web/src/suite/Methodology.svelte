@@ -193,15 +193,17 @@
   </Section>
 
   <Section
-    title="The agents"
-    description="Each agent runs at a pinned version, in the image that the resource bench builds."
+    title="The harnesses"
+    description="Each harness runs at a pinned version, in the image that the resource bench builds."
   >
     <table class="w-full max-w-2xl text-sm">
       <tbody>
         {#each AGENTS as agent (agent)}
           {@const { version, runs_in } = SUITE.harnesses[agent]!}
           <tr class="border-b border-line last:border-0">
-            <td class="py-2 pr-4"><Logo id={agent} /></td>
+            <td class="py-2 pr-4">
+              <Logo id={agent} repository />
+            </td>
             <td class="py-2 pr-4 tabular-nums">{version}</td>
             <td
               class="w-full max-w-0 truncate py-2 font-mono text-[12px] text-muted"
@@ -215,13 +217,13 @@
     </table>
     <p class="mt-4 text-sm text-muted">
       The <a class="link" href={href("bench")}>harness resource bench</a> measures
-      the CPU, memory and disk use of the same agents.
+      the CPU, memory and disk use of the same harnesses.
     </p>
   </Section>
 
   <Section
-    title="Add an agent"
-    description="An agent is one TOML file. It only connects the agent to the suite."
+    title="Add a harness"
+    description="One TOML file connects a harness to the suite."
   >
     <div class="max-w-2xl space-y-4 text-sm leading-relaxed text-muted">
       <p>

@@ -6,7 +6,8 @@ import satori from "satori";
 import { mkdir } from "node:fs/promises";
 import home from "../src/data/home.json";
 import { compact, count, seconds } from "../src/lib/format";
-import { harnessOf, HARNESSES, nameOf } from "../src/lib/harnesses";
+import { markOf } from "../src/lib/harness-marks";
+import { IDS, nameOf } from "../src/lib/harnesses";
 import { MARK_SIZE, markPaths, type MarkId } from "../src/lib/marks";
 import { slug, STUDIES, studyOf, type StudyId } from "../src/lib/route";
 
@@ -25,6 +26,7 @@ const C = {
   faint: "#75746f",
   line: "#e9e8e4",
   accent: "#2170cc",
+  "harnesses-accent": "#9a397b",
   added: "#1b9e8a",
   remove: "#b3261e",
   gap: "#976100",
@@ -40,7 +42,10 @@ const h = (
 const image = (svg: string, size: number): Node => ({
   type: "img",
   props: {
-    src: `data:image/svg+xml;base64,${btoa(svg)}`,
+    // Satori drops nested raster images inside SVGs, so flatten those marks first.
+    src: svg.includes('href="data:image/png;')
+      ? `data:image/png;base64,${new Resvg(svg, { fitTo: { mode: "width", value: size * 2 } }).render().asPng().toString("base64")}`
+      : `data:image/svg+xml;base64,${btoa(svg)}`,
     width: size,
     height: size,
   },
@@ -111,7 +116,7 @@ const homeCard = page(
         lineHeight: 1.02,
         letterSpacing: "-0.03em",
       },
-      "Coding agents compared",
+      "Coding harnesses compared",
     ),
     h(
       "div",
@@ -121,7 +126,7 @@ const homeCard = page(
     h(
       "div",
       { marginTop: "auto", display: "flex", alignItems: "center", gap: 44 },
-      ...HARNESSES.map((h) => image(logo(h.logo), 52)),
+      ...IDS.slice(0, 10).map((id) => image(logo(markOf(id)!), 52)),
     ),
   ),
 );
@@ -158,14 +163,15 @@ const CHARTS: Record<StudyId, Chart> = {
       .sort((a, b) => total(a) - total(b)),
   },
   codebase: {
-    title: "Lines in the repository",
+    title: "Largest repositories by lines",
     bars: agents("codebase")
       .map(([id, [lines]]) => ({
         id,
         parts: [[lines!, C.added]] as [number, string][],
         label: compact(lines!),
       }))
-      .sort((a, b) => total(b) - total(a)),
+      .sort((a, b) => total(b) - total(a))
+      .slice(0, 7),
   },
 };
 function total(bar: Bar) {
@@ -182,7 +188,7 @@ const chart = ({ title, bars }: Chart) => {
       h(
         "div",
         { display: "flex", alignItems: "center", gap: 14, height: 40 },
-        image(logo(harnessOf(bar.id)!.logo), 28),
+        image(logo(markOf(bar.id)!), 28),
         h("div", { width: 132, fontSize: 20, fontWeight: 600 }, nameOf(bar.id)),
         h(
           "div",

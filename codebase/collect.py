@@ -22,10 +22,22 @@ from walk import walk
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESSES = Path(__file__).resolve().parent / 'harnesses'
+REGISTRY = ROOT / 'harnesses'
 
 
 def harnesses():
-    return {p.stem: {'id': p.stem, **tomllib.loads(p.read_text())} for p in sorted(HARNESSES.glob('*.toml'))}
+    known = {}
+    for config in sorted(HARNESSES.glob('*.toml')):
+        id = config.stem
+        settings = tomllib.loads(config.read_text())
+        if settings.keys() != {'branch'} or not isinstance(settings['branch'], str) or not settings['branch']:
+            raise ValueError(f'{config}: expected only a branch')
+        identity = REGISTRY / id / 'harness.toml'
+        if not identity.is_file():
+            raise ValueError(f'{config}: register {id} in {identity} before collecting it')
+        metadata = tomllib.loads(identity.read_text())
+        known[id] = {'id': id, 'name': metadata['name'], 'repo': metadata['repo'], 'branch': settings['branch']}
+    return known
 
 
 def fetch(harness, cache):

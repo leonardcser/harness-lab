@@ -1,9 +1,9 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "Safest by default.",
-  text: "It runs commands in a sandbox by default. It also has a desktop app and cloud tasks.",
-  tagPrefix: "rust-v",
+  version: "0.172.0",
+  month: "2026-11",
+  source: "https://github.com/openai/codex/tree/rust-v0.172.0",
   cells: {
     // At a glance
     language: yes("Rust"),
@@ -11,8 +11,8 @@ export default {
     license: yes("Apache-2.0"),
     windows: yes(),
     models: yes(
-      "OpenAI",
-      "Also Amazon Bedrock, Google Cloud Vertex AI and any server with the Responses API. It no longer supports Chat Completions.",
+      "OpenAI, custom",
+      "Also supports Amazon Bedrock, Google Cloud Vertex AI and compatible Responses API servers. It no longer supports Chat Completions.",
     ),
     localModels: yes("Ollama, LM Studio"),
     tools: tools(
@@ -81,7 +81,7 @@ export default {
     asksFirst: yes(),
     osSandbox: yes(
       "Default",
-      "Read-only until you trust the project, then workspace-write.",
+      "Read-only until you trust the project, then workspace-write. /permissions can select a named permission profile.",
     ),
 
     // Extending
@@ -111,4 +111,4 @@ export default {
     latexMath: some("Text", "A subset of TeX, as Unicode text."),
     diagrams: yes("Text", "Mermaid diagrams, drawn with text."),
   },
-} satisfies Profile;
+} satisfies Review;

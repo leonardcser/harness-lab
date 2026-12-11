@@ -1,0 +1,4 @@
+name = "Claude Code"
+repo = "https://github.com/anthropics/claude-code"
+light = "#d97757"
+dark = "#e3896b"

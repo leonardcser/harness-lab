@@ -1,0 +1,4 @@
+name = "pi"
+repo = "https://github.com/earendil-works/pi"
+light = "#d29a2e"
+dark = "#f1be58"

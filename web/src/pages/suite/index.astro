@@ -44,7 +44,6 @@ const edges = AGENTS.flatMap((id, n) => [
   `html[data-hide~="${id}"] col[data-col="${id}"]{width:0!important}`,
   `html[data-hide~="${id}"] :is(.head,.body) :is(td,th)[data-harness="${id}"]{display:table-cell!important;visibility:hidden;overflow:hidden;padding:0}`,
   `${hidden(AGENTS.slice(0, n))} .evidence ul>li[data-harness="${id}"]{border-top-width:0}`,
-  `${hidden(AGENTS.slice(n + 1))} .summary tbody[data-harness="${id}"]>tr:first-child:not([data-open]){border-bottom-width:0}`,
 ]).join("");
 
 // Sizes that follow the shown agents, set before the content so that it
@@ -79,31 +78,6 @@ const early = `(() => {
     aria-label="Show"
     data-suite-filters
   >
-    <!-- The area in view; picking one goes there. -->
-    <label class="relative flex min-h-9 items-center text-fg">
-      <span class="sr-only">Area</span>
-      <select
-        class="max-w-44 cursor-pointer appearance-none truncate bg-transparent pr-4 [field-sizing:content] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:max-w-56"
-        autocomplete="off"
-        data-areas
-      >
-        <option value="" disabled selected>
-          Areas
-        </option>
-        {SUITE.spec.map((area) => (
-          <option value={area.number}>
-            {area.number} {area.title}
-          </option>
-        ))}
-      </select>
-      <span
-        class="pointer-events-none absolute right-0 text-[10px] text-muted"
-        aria-hidden="true"
-      >
-        ▾
-      </span>
-    </label>
-    <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
     {LEVELS.map(({ level }) => (
       <label class={chip}>
         <input
@@ -118,7 +92,7 @@ const early = `(() => {
       </label>
     ))}
     <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
-    <label class={chip} title="Show only checks where agents differ">
+    <label class={chip} title="Show only checks where harnesses differ">
       <input type="checkbox" class="check" autocomplete="off" data-differs />
       diff
     </label>
@@ -135,9 +109,9 @@ const early = `(() => {
     .
   </p>
   <script is:inline set:html={archived}></script>
-  <PageHead study="suite">
+  <PageHead section="suite">
     The suite plays the model and the tools, adds faults, and watches what each
-    agent sends and runs. Each row is a case of the
+    harness sends and runs. Each row is a case of the
     <!-- prettier-ignore -->
     <span><a class="link" href={`${SUITE_REPO}/blob/main/SPEC.md`}>spec</a>. <a class="link" href={href("suite", "methodology")}>How it works</a>.</span>
     <Fragment slot="facts">
@@ -149,7 +123,8 @@ const early = `(() => {
           title="Copy a permanent link to this run, which never changes"
         />
       </span>
-      <span>{AGENTS.length} agents</span>
+      {SUITE.run.profile === "core" && <span>Shared headless core</span>}
+      <span>{AGENTS.length} harnesses</span>
       <span>{CASES.toLocaleString("en")} cases</span>
     </Fragment>
   </PageHead>

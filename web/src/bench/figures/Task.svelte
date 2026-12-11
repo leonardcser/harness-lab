@@ -17,7 +17,7 @@
     topic,
   }: { title: string; note: string; rows: StackRow[]; topic: Topic } = $props();
 
-  const filter = useFilter();
+  const filter = useFilter("bench");
   let by = $state(TOTAL);
   const sorted = $derived(sortStack(rows, by));
 </script>

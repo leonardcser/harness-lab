@@ -1,15 +1,16 @@
-import { no, some, tools, yes, type Profile } from "./features";
+import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  tagline: "A server with many clients.",
-  text: "The terminal, desktop app, web app and editors all connect to it. It supports the most model providers.",
+  version: "2.4.2",
+  month: "2026-11",
+  source: "https://github.com/anomalyco/opencode/tree/v2.4.2",
   cells: {
     // At a glance
     language: yes("TypeScript, Bun"),
     nativeBinary: no("It is a Bun executable with the runtime inside."),
     license: yes("MIT"),
     windows: yes("Yes", "WSL recommended."),
-    models: yes("75+ providers", "Through the AI SDK and Models.dev."),
+    models: yes("Multiple providers", "Through the AI SDK and Models.dev."),
     localModels: yes(),
     tools: tools(
       "edit",
@@ -62,7 +63,10 @@ export default {
     backgroundShells: yes(),
 
     // Safety
-    asksFirst: some("Opt-in", "By default it allows most actions."),
+    asksFirst: some(
+      "Opt-in",
+      "By default it allows most actions. A new Always allow approval for web fetch applies only to that site; older approvals keep their original scope.",
+    ),
     osSandbox: no(),
 
     // Extending
@@ -92,4 +96,4 @@ export default {
     ),
     diagrams: yes("Text", "Mermaid diagrams, drawn with text."),
   },
-} satisfies Profile;
+} satisfies Review;

@@ -4,16 +4,17 @@
   import { Icon } from "svelte-icons-pack";
   import { BsChevronDown } from "svelte-icons-pack/bs";
   import Logo from "../../ui/Logo.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import SortButton from "../../ui/SortButton.svelte";
   import { colorOf } from "../../lib/harnesses";
   import { compact, count, decimal, days, share } from "../../lib/format";
+  import { starsDate } from "../../lib/stars";
   import type { SummaryRow } from "../summary";
 
   let { rows }: { rows: SummaryRow[] } = $props();
-  const filter = useFilter();
 
   /** The columns, in the order of the values of a row. */
   const columns: { label: string; format: (v: number) => string }[] = [
+    { label: "Stars", format: compact },
     { label: "Age", format: days },
     { label: "Commits", format: count },
     { label: "Per week", format: decimal },
@@ -25,20 +26,23 @@
     { label: "Over 1k lines", format: count },
   ];
 
-  let sortBy = $state(3);
+  let sortBy = $state(columns.findIndex(({ label }) => label === "Lines"));
   let reversed = $state(false);
   const sort = (i: number) => {
     reversed = sortBy === i && !reversed;
     sortBy = i;
   };
-  const shown = $derived(rows.filter((r) => filter.shown(r.id)));
   const sorted = $derived(
-    rows.toSorted(
-      (a, b) => (reversed ? -1 : 1) * (b.values[sortBy]! - a.values[sortBy]!),
-    ),
+    rows.toSorted((a, b) => {
+      const left = a.values[sortBy];
+      const right = b.values[sortBy];
+      if (left === undefined) return right === undefined ? 0 : 1;
+      if (right === undefined) return -1;
+      return (reversed ? -1 : 1) * (right - left);
+    }),
   );
   const highest = (i: number) =>
-    Math.max(...shown.map((r) => r.values[i]!)) || 1;
+    Math.max(0, ...rows.map((row) => row.values[i] ?? 0)) || 1;
 </script>
 
 <!-- Narrow screens show one column, which the reader picks. -->
@@ -77,33 +81,30 @@
         <th
           class="sticky left-8 bg-bg py-2 pr-4 text-left font-normal text-muted"
         >
-          Agent
+          Harness
         </th>
         <th class="py-2 pr-3 text-left font-normal text-muted max-md:hidden">
           Lines over time
         </th>
         {#each columns as column, i (column.label)}
           <th
+            scope="col"
+            aria-sort={sortBy === i
+              ? reversed
+                ? "ascending"
+                : "descending"
+              : undefined}
             class={[
               "px-3 py-2 text-right font-normal",
               sortBy !== i && "max-md:hidden",
             ]}
           >
-            <button
-              class={[
-                "whitespace-nowrap transition-colors",
-                sortBy === i
-                  ? "font-medium text-fg"
-                  : "text-muted hover:text-fg",
-              ]}
+            <SortButton
+              label={column.label}
+              active={sortBy === i}
+              {reversed}
               onclick={() => sort(i)}
-            >
-              {column.label}<span
-                class={["ml-0.5 inline-block w-2", sortBy !== i && "invisible"]}
-              >
-                {reversed ? "↑" : "↓"}
-              </span>
-            </button>
+            />
           </th>
         {/each}
       </tr>
@@ -112,7 +113,7 @@
       {#each sorted as h (h.id)}
         <tr
           class="border-b border-line bg-bg transition-colors [counter-increment:rank] last:border-0 hover:bg-soft"
-          data-harness={h.id}
+          data-overview-agent={h.id}
         >
           <td
             class="sticky left-0 bg-inherit py-3 font-mono text-xs text-faint before:content-[counter(rank)]"
@@ -120,12 +121,7 @@
           </td>
           <td class="sticky left-8 bg-inherit py-3 pr-4 whitespace-nowrap">
             <div class="flex items-center gap-2">
-              <a
-                href={h.repo}
-                class="decoration-faint underline-offset-2 hover:underline"
-              >
-                <Logo id={h.id} />
-              </a>
+              <Logo id={h.id} repository />
               <a
                 href={`${h.repo}/commit/${h.sha}`}
                 class="font-mono text-xs text-faint hover:text-muted hover:underline max-sm:hidden"
@@ -151,25 +147,32 @@
             </svg>
           </td>
           {#each columns as column, i (column.label)}
-            {@const v = h.values[i]!}
+            {@const v = h.values[i]}
             <td
               class={[
                 "px-3 py-3 text-right whitespace-nowrap",
                 sortBy !== i && "max-md:hidden",
               ]}
             >
-              <span class={sortBy === i ? "font-medium" : ""}>
-                {column.format(v)}
-              </span>
-              <div class="mt-1.5 ml-auto h-0.5 w-14 bg-line">
-                <div
-                  class={[
-                    "ml-auto h-full",
-                    sortBy === i ? "bg-fg" : "bg-faint",
-                  ]}
-                  style:width="{(v / highest(i)) * 100}%"
-                ></div>
-              </div>
+              {#if v === undefined}
+                <span class="text-faint">-</span>
+              {:else}
+                <span
+                  class={sortBy === i ? "font-medium" : ""}
+                  title={column.label === "Stars" ? count(v) : undefined}
+                >
+                  {column.format(v)}
+                </span>
+                <div class="mt-1.5 ml-auto h-0.5 w-14 bg-line">
+                  <div
+                    class={[
+                      "ml-auto h-full",
+                      sortBy === i ? "bg-fg" : "bg-faint",
+                    ]}
+                    style:width="{(v / highest(i)) * 100}%"
+                  ></div>
+                </div>
+              {/if}
             </td>
           {/each}
         </tr>
@@ -177,3 +180,8 @@
     </tbody>
   </table>
 </div>
+<p class="mt-2 text-xs text-faint">
+  GitHub stars are for the linked repositories as of <time datetime={starsDate}>
+    {starsDate}
+  </time>.
+</p>

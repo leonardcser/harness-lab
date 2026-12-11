@@ -1,7 +1,5 @@
 // The reader's side of the results page, on the static markup of
-// Results.svelte: the level and difference filters, open rows, the problems
-// of an agent, and the area menu that follows the scroll. Each sets attributes;
-// CSS shows and hides.
+// Results.svelte: filters, expandable rows, and sticky section labels.
 import { chrome } from "../lib/chrome";
 
 const root = document.querySelector<HTMLElement>(".results")!;
@@ -12,11 +10,6 @@ const all = <T extends HTMLElement>(
 
 const levelBoxes = all<HTMLInputElement>("input[data-level]", document);
 const differsBox = document.querySelector<HTMLInputElement>("[data-differs]")!;
-const areaMenu = document.querySelector<HTMLSelectElement>("[data-areas]")!;
-// Areas of the spec without a table on the page have nothing to go to.
-for (const option of areaMenu.options)
-  if (option.value && !document.getElementById(`area-${option.value}`))
-    option.remove();
 
 const hiddenAgents = () =>
   (document.documentElement.dataset.hide ?? "").split(" ");
@@ -64,10 +57,6 @@ function filter() {
     for (const { head, any } of groups.values())
       head?.toggleAttribute("data-off", !any);
     area.toggleAttribute("data-off", !any);
-    const option = [...areaMenu.options].find(
-      (o) => o.value === area.dataset.area,
-    );
-    if (option) option.hidden = !any;
   }
   track();
 }
@@ -81,7 +70,7 @@ const showGraded = () => {
 // Per area, the section whose rows are under the sticky header now: the last
 // section title that scrolled wholly under the header. Its top alone would
 // flicker: before the header sticks, the first title's top meets the header's
-// bottom. Also the area at the top of the window, which the area menu names.
+// bottom.
 let frame = 0;
 function track() {
   cancelAnimationFrame(frame);
@@ -102,11 +91,6 @@ function track() {
       const text = found.get(area.dataset.area!) ?? " ";
       if (current.textContent !== text) current.textContent = text;
     }
-    let top = "";
-    for (const area of all("section.area:not([data-off])"))
-      if (area.getBoundingClientRect().top < chrome() + 64)
-        top = area.dataset.area!;
-    if (areaMenu.value !== top) areaMenu.value = top;
   });
 }
 
@@ -187,8 +171,43 @@ for (const type of ["pointerover", "focusin"])
     if (row) fragment(checkOf(row)).catch(() => {});
   });
 
+const summaryTable = root.querySelector<HTMLTableElement>(".summary")!;
+const sortHeaders = all<HTMLTableCellElement>(
+  "[data-summary-sort]",
+  summaryTable,
+);
+const scorecards = Array.from(summaryTable.tBodies, (body) => ({
+  body,
+  values: JSON.parse(body.dataset.summaryValues!) as Record<string, number>,
+}));
+
+function sortSummary(header: HTMLTableCellElement) {
+  const key = header.dataset.summarySort!;
+  const ascending = header.ariaSort === "descending";
+  for (const cell of sortHeaders) {
+    const active = cell === header;
+    cell.ariaSort = active ? (ascending ? "ascending" : "descending") : null;
+    const button = cell.querySelector("button")!;
+    button.toggleAttribute("data-active", active);
+    button.toggleAttribute("data-reversed", active && ascending);
+  }
+  const sorted = scorecards.toSorted(
+    (a, b) =>
+      (ascending ? 1 : -1) * (a.values[key]! - b.values[key]!) ||
+      a.body.dataset.harness!.localeCompare(b.body.dataset.harness!),
+  );
+  summaryTable.append(...sorted.map(({ body }) => body));
+}
+
 root.addEventListener("click", (event) => {
   const target = event.target as HTMLElement;
+  const sortHeader = target
+    .closest("button")
+    ?.closest<HTMLTableCellElement>("[data-summary-sort]");
+  if (sortHeader) {
+    sortSummary(sortHeader);
+    return;
+  }
   if (target.closest("[data-problem]")) showGraded();
   // A row of the summary opens to the agent's problems.
   const summary = target.closest<HTMLElement>("tr[data-summary]");
@@ -236,11 +255,6 @@ root.addEventListener(
   },
   true,
 );
-areaMenu.addEventListener("change", () => {
-  const id = `area-${areaMenu.value}`;
-  document.getElementById(id)!.scrollIntoView();
-  history.replaceState(history.state, "", `#${id}`);
-});
 addEventListener("scroll", track, { passive: true });
 addEventListener("resize", track);
 new MutationObserver(filter).observe(document.documentElement, {

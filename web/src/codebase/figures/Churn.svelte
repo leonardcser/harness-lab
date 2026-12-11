@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The most changed files of each harness. Static: it holds every harness,
-  // and the filter hides the ones the reader chose.
+  // The most changed files of each compared harness.
   import Figure from "../../ui/Figure.svelte";
   import { colorOf } from "../../lib/harnesses";
   import Facets from "../charts/Facets.svelte";

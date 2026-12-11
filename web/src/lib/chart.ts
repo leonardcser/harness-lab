@@ -2,7 +2,7 @@
 import { scaleLinear, scaleLog, scaleUtc } from "d3-scale";
 import { utcMonth } from "d3-time";
 
-/** Label positions at least `gap` apart, each as near its target as it can be. */
+/** Label positions in target order, at least `gap` apart, or empty if they cannot fit. */
 export function spread(
   targets: number[],
   gap: number,
@@ -10,23 +10,15 @@ export function spread(
   max: number,
 ): number[] {
   const order = targets.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const ys = order.map((o) => o.y);
-  for (let pass = 0; pass < 50; pass++) {
-    let moved = false;
-    for (let k = 1; k < ys.length; k++) {
-      const overlap = gap - (ys[k]! - ys[k - 1]!);
-      if (overlap > 0.01) {
-        ys[k - 1]! -= overlap / 2;
-        ys[k]! += overlap / 2;
-        moved = true;
-      }
-    }
-    for (let k = 0; k < ys.length; k++)
-      ys[k] = Math.min(max, Math.max(min, ys[k]!));
-    if (!moved) break;
-  }
+  if ((order.length - 1) * gap > max - min) return [];
   const out = new Array<number>(targets.length);
-  order.forEach((o, k) => (out[o.i] = ys[k]!));
+  // Reserve enough room for all following labels, even when their targets coincide.
+  let next = min;
+  order.forEach(({ y, i }, k) => {
+    const upper = max - (order.length - 1 - k) * gap;
+    out[i] = Math.min(upper, Math.max(next, y));
+    next = out[i]! + gap;
+  });
   return out;
 }
 

@@ -1,0 +1,50 @@
+---
+import { GLANCE, GROUPS } from "../harnesses";
+import Matrix from "../harnesses/Matrix.svelte";
+import Section from "../ui/Section.svelte";
+import MatrixTips from "../harnesses/MatrixTips.svelte";
+import {
+  REVIEWED_IDS,
+  reviewMonth,
+  reviewMonthLabel,
+} from "../harnesses/reviews";
+import Base from "../layouts/Base.astro";
+import PageHead from "../ui/PageHead.svelte";
+---
+
+<Base directory>
+  <PageHead section="harnesses">
+    Compare coding harness features side by side. Use the filter to show more
+    harnesses. Unverified features are not marked as unsupported.
+    <Fragment slot="facts">
+      <span>
+        Updated at <time datetime={reviewMonth}>{reviewMonthLabel}</time>
+      </span>
+      <span>{REVIEWED_IDS.length} harnesses</span>
+    </Fragment>
+  </PageHead>
+
+  <Section
+    title="At a glance"
+    description="What each harness is built with and what it runs on."
+    wide
+  >
+    <Matrix groups={[{ label: "", features: GLANCE }]} marks={false} />
+  </Section>
+  <Section
+    title="Features"
+    description="What a user meets day to day, grouped by area."
+    wide
+  >
+    <Matrix groups={GROUPS} />
+  </Section>
+
+  <p class="border-t border-line pt-6 text-xs leading-relaxed text-muted">
+    Features can change after the reviewed versions. For closed-source
+    harnesses, reviews rely on public documentation and release notes.
+    Corrections are welcome on GitHub. I build smelt, so keep that in mind when
+    you read its rows.
+  </p>
+
+  <MatrixTips client:idle />
+</Base>

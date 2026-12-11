@@ -2,7 +2,7 @@
   // Weekly activity per harness, smoothed by the reader's window.
   import Lines from "../../charts/Lines.svelte";
   import Figure from "../../ui/Figure.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import { useComparison } from "../comparison.svelte";
   import { compact, decimal } from "../../lib/format";
   import { smooth, toSeries, type Track } from "../model";
   import { pointLabel } from "../time";
@@ -19,14 +19,14 @@
     tracks: Track[];
     format: keyof typeof formats;
   } = $props();
-  const filter = useFilter();
+  const comparison = useComparison();
   const view = useView();
 </script>
 
 <Figure ruled {title}>
   <Lines
     series={tracks
-      .filter((t) => filter.shown(t.id))
+      .filter((t) => comparison.includes(t.id))
       .map((t) => {
         const s = toSeries(t, view.byAge);
         return { ...s, points: smooth(s.points, view.smooth, view.byAge) };

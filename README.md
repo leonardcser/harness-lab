@@ -5,7 +5,7 @@
 <h1 align="center">harness lab</h1>
 
 <p align="center">
-  Comparing coding agents: what they cost, how they behave and how they grow.
+  Comparing coding harnesses: what they support, what they cost, how they behave and how they grow.
   <br />
   <a href="https://leonardcser.github.io/harness-lab"><strong>See the results</strong></a>
 </p>
@@ -24,6 +24,16 @@ bun install
 bun run dev      # or: build, preview, lint, test
 ```
 
+## Add or update a harness
+
+Add or edit `harnesses/<id>/harness.toml` (`name`, `repo`) and `mark.svg`. Keep
+the ID stable. To include that ID in a comparison:
+
+- **Harnesses:** Add or update `web/src/harnesses/reviews/<id>.ts`.
+- **Codebase:** Set the branch in `codebase/harnesses/<id>.toml`.
+- **Resources and suite:** Use the ID in the external runner and
+  [import the run](#add-results).
+
 ## Collect the codebase data
 
 ```sh
@@ -31,6 +41,14 @@ cd codebase
 uv run collect.py            # every agent
 uv run collect.py smelt pi   # some of them
 ```
+
+New repositories in the codebase study must be unarchived and have an
+open-source license, a terminal app that can run agent tasks, and a commit on
+the default branch in the last seven days when selected. Projects with web,
+desktop or mobile apps also qualify if they have a terminal app. The usual
+minimum is 1,000 GitHub stars, with exceptions for individually requested
+projects. These rules apply to new additions, not to agents already in the
+study.
 
 ## Add results
 

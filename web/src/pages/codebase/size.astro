@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Breakdown from "../../codebase/figures/Breakdown.svelte";
 import LanguageAreas from "../../codebase/figures/LanguageAreas.svelte";
 import Languages from "../../codebase/figures/Languages.svelte";
+import Ratio from "../../codebase/figures/Ratio.svelte";
 import Trend from "../../codebase/figures/Trend.svelte";
 import ViewToggles from "../../codebase/figures/ViewToggles.svelte";
 import { languageStats } from "../../codebase/colors";
@@ -20,24 +21,37 @@ const full = harnesses.map((h) => ({ ...h, ...more[h.id]! }));
  * ratio to mean something. */
 const ratio = (n: number, s: Snapshot) =>
   s.source >= 5000 ? n / s.source : null;
-const trends: [string, (s: Snapshot) => number | null, "compact" | "share"][] =
-  [
-    ["Source lines", (s) => s.source, "compact"],
-    ["Test lines", (s) => s.tests, "compact"],
-    ["Tests per source line", (s) => ratio(s.tests, s), "share"],
-    ["Comments per source line", (s) => ratio(s.comments, s), "share"],
-  ];
+
+const ratios: [string, (s: Snapshot) => number | null][] = [
+  ["Tests per source line", (s) => ratio(s.tests, s)],
+  ["Comments per source line", (s) => ratio(s.comments, s)],
+];
 ---
 
 <Base study="codebase" page="size">
   <ViewToggles slot="toolbar" client:load />
   <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
-    {trends.map(([title, value, format], i) => (
-      <Trend
-        client:load={i < 2}
-        client:idle={i >= 2}
+    <Trend
+      client:load
+      wide
+      title="Lines in the repository"
+      tracks={harnesses.map((h) => snapshotTrack(h, (s) => s.total))}
+      lineCounts={Object.fromEntries(
+        harnesses.map((h) => [
+          h.id,
+          {
+            source: h.daily.map((s) => s.source),
+            tests: h.daily.map((s) => s.tests),
+          },
+        ]),
+      )}
+      format="compact"
+      height={360}
+    />
+    {ratios.map(([title, value]) => (
+      <Ratio
+        client:idle
         {title}
-        {format}
         tracks={harnesses.map((h) => snapshotTrack(h, value))}
       />
     ))}

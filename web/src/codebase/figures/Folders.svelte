@@ -2,7 +2,7 @@
   // The code of each harness by folder, as a treemap.
   import Figure from "../../ui/Figure.svelte";
   import Legend from "../../ui/Legend.svelte";
-  import { useFilter } from "../../lib/filter.svelte";
+  import { useComparison } from "../comparison.svelte";
   import Facets from "../charts/Facets.svelte";
   import Treemap from "../charts/Treemap.svelte";
   import { leadingLanguages, type LanguageStats } from "../colors";
@@ -12,8 +12,8 @@
     harnesses,
   }: { harnesses: { id: string; tree: TreeNode[]; stats: LanguageStats }[] } =
     $props();
-  const filter = useFilter();
-  const shown = $derived(harnesses.filter((h) => filter.shown(h.id)));
+  const comparison = useComparison();
+  const shown = $derived(harnesses.filter((h) => comparison.includes(h.id)));
   const langs = $derived(leadingLanguages(shown.map((h) => h.stats)));
   /** The languages in the trees shown, in the order of the palette. */
   const present = $derived.by(() => {

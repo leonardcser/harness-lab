@@ -11,6 +11,7 @@ export const languageColors: Record<string, string> = {
   Python: "#4f9a4a",
   CSS: "#8a5ac2",
   Lua: "#d0508a",
+  "Common Lisp": "#60763b",
   Shell: "#8f8c55",
   HTML: "#e0533c",
 };

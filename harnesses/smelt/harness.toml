@@ -1,0 +1,4 @@
+name = "smelt"
+repo = "https://github.com/leonardcser/smelt"
+light = "#c4321f"
+dark = "#ef5f4b"

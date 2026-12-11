@@ -51,7 +51,7 @@ export type SpecArea = {
 export type Suite = {
   /** The name of the run, such as its date. */
   id: string;
-  run: { started: string; commit: string | null };
+  run: { started: string; commit: string | null; profile?: "core" };
   harnesses: Record<
     string,
     {
@@ -71,9 +71,6 @@ export type Suite = {
 export const SUITE = data as unknown as Suite;
 /** The agents of the run, in name order, which every table follows. */
 export const AGENTS = Object.keys(SUITE.harnesses).sort();
-
-export const repoOf = (agent: string): string | undefined =>
-  SUITE.harnesses[agent]?.repo ?? undefined;
 
 /** The GitHub page of a version: its commit for a build between releases,
  * or else its release. */
@@ -101,25 +98,25 @@ export const LEVELS: { level: Level; title: string; description: string }[] = [
     level: "required",
     title: "Required",
     description:
-      "Rules every agent must keep, such as: a tool runs once, every result comes back, every request is one the real API accepts. Each check passes or fails.",
+      "Rules every harness must follow, such as: a tool runs once, every result comes back, every request is one the real API accepts. Each check passes or fails.",
   },
   {
     level: "recommended",
     title: "Recommended",
     description:
-      "What a careful agent should do, such as wait as long as the provider asks. A gap is a missing safeguard, not a failure.",
+      "What a harness should do, such as wait as long as the provider asks. A gap is a missing safeguard, not a failure.",
   },
   {
     level: "optional",
     title: "Optional",
     description:
-      "What an agent may support, such as images from tools. Not supported is fine; supported but broken is a fail.",
+      "What a harness may support, such as images from tools. Not supported is fine; supported but broken is a fail.",
   },
   {
     level: "info",
     title: "Info",
     description:
-      "What each agent does where there is no single right answer, such as how it clips a long tool result.",
+      "What each harness does where there is no single right answer, such as how it clips a long tool result.",
   },
 ];
 
@@ -236,16 +233,14 @@ export function checkCell(
   );
 }
 
-/** What a problem is: a fail (or a suite error, which needs a look as much)
- * or a gap. */
-export type Problem = { check: Check; tone: "fail" | "gap" };
+type Problem = { check: Check; fail: number; gap: number };
 
-/** Per agent: the judged variants by outcome, and each check with a variant
- * that failed or has a gap, fails first, each in the order of the spec. */
+/** Outcome totals count variants; the expanded summary groups them by check. */
 export function summaryOf(agent: string, cells: Map<string, Row[]>) {
   const count = { pass: 0, fail: 0, gap: 0, unsupported: 0 };
-  const worst = new Map<Check, Problem["tone"]>();
-  for (const check of SUITE.checks)
+  const problems: Problem[] = [];
+  for (const check of SUITE.checks) {
+    const problem = { check, fail: 0, gap: 0 };
     for (const variant of check.variants) {
       const { tone } = cellOf(
         cells.get(`${check.id}/${variant}/${agent}`) ?? [],
@@ -253,16 +248,11 @@ export function summaryOf(agent: string, cells: Map<string, Row[]>) {
       if (tone === "none" || tone === "label") continue;
       const kind = tone === "error" ? "fail" : tone;
       count[kind] += 1;
-      if (kind === "fail" || (kind === "gap" && worst.get(check) !== "fail"))
-        worst.set(check, kind);
+      if (kind === "fail" || kind === "gap") problem[kind] += 1;
     }
-  const problems = [...worst]
-    .map(([check, tone]) => ({ check, tone }))
-    .sort(
-      (a, b) =>
-        Number(a.tone === "gap") - Number(b.tone === "gap") ||
-        order(a.check) - order(b.check),
-    );
+    if (problem.fail || problem.gap) problems.push(problem);
+  }
+  problems.sort((a, b) => order(a.check) - order(b.check));
   return { count, problems };
 }
 

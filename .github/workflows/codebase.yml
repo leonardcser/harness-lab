@@ -6,10 +6,12 @@ on:
     branches: [main]
     paths:
       - codebase/**
+      - harnesses/**
       - .github/workflows/codebase.yml
   pull_request:
     paths:
       - codebase/**
+      - harnesses/**
       - .github/workflows/codebase.yml
 
 permissions:

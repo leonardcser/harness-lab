@@ -2,6 +2,7 @@
 // bundles them, so they are there on the first frame.
 import type { Point, Series } from "../charts/Lines.svelte";
 import manifest from "../data/bench/manifest.json";
+import partial from "../data/bench/partial.json";
 import profile from "../data/bench/profile.json";
 import run from "../data/bench/run.json";
 import summary from "../data/bench/summary.json";
@@ -87,6 +88,39 @@ export const RUN: Run = {
   summary: summary as unknown as Summary,
 };
 export const PROFILE = profile as unknown as Profile;
+export const PARTIAL = partial as unknown as (Run & { id: string }) | null;
+
+/** The live comparison adds Partial harnesses without replacing Full results. */
+export const COMPARISON: Run = PARTIAL
+  ? {
+      manifest: {
+        ...RUN.manifest,
+        config: {
+          ...RUN.manifest.config,
+          versions: {
+            ...PARTIAL.manifest.config.versions,
+            ...RUN.manifest.config.versions,
+          },
+          images: {
+            agents: {
+              ...PARTIAL.manifest.config.images.agents,
+              ...RUN.manifest.config.images.agents,
+            },
+          },
+        },
+      },
+      summary: {
+        ...RUN.summary,
+        planned: RUN.summary.planned + PARTIAL.summary.planned,
+        groups: [
+          ...RUN.summary.groups,
+          ...PARTIAL.summary.groups.filter(
+            ({ agent }) => !Object.hasOwn(RUN.manifest.config.versions, agent),
+          ),
+        ],
+      },
+    }
+  : RUN;
 
 export function agentsOf(manifest: Manifest): string[] {
   return Object.keys(manifest.config.versions).sort();
@@ -127,6 +161,14 @@ export function pick(
     if (!current || group.turns > current.turns) picked.set(group.agent, group);
   }
   return picked;
+}
+
+/** Partial records the first request during the cold memory case. */
+export function firstRequests(summary: Summary): Map<string, Group> {
+  return new Map([
+    ...pick(summary, "start-memory", "headless", 0),
+    ...pick(summary, "task", "headless", taskRate(summary)),
+  ]);
 }
 
 export function rows(groups: Map<string, Group>, metric: string): Row[] {

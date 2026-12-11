@@ -47,16 +47,8 @@
   --soft: #f2f1ee;
   --bar: #4a4a47;
   --accent: #2170cc;
-  /* Each harness's brand color for lines and marks, adjusted to stay
-     distinct and visible. Names stay in the text color, as some brand colors
-     are too light for text. */
-  --h-claude-code: #d97757;
-  --h-codex: #1f1f1e;
-  --h-fx: #868580;
-  --h-omp: #8b5cf6;
-  --h-opencode: #4f69dd;
-  --h-pi: #d29a2e;
-  --h-smelt: #c4321f;
+  --harnesses-accent: #9a397b;
+  --study-color-lightness: 55%;
   /* Categorical slots, in fixed order. Neighbors stay distinct with color
      vision deficiency on this surface. */
   --c1: #2a78d6;
@@ -101,13 +93,8 @@
   --soft: #1f1f1d;
   --bar: #a9a8a2;
   --accent: #5a9be8;
-  --h-claude-code: #e3896b;
-  --h-codex: #cfcec8;
-  --h-fx: #8a8984;
-  --h-omp: #a78bfa;
-  --h-opencode: #7189f8;
-  --h-pi: #f1be58;
-  --h-smelt: #ef5f4b;
+  --harnesses-accent: #e18ac0;
+  --study-color-lightness: 72%;
   --c1: #4a8ad8;
   --c2: #e06a48;
   --c3: #26a08c;

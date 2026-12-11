@@ -14,7 +14,7 @@ export type Part = StackPart & {
 export type Piece = { part: string; value?: number; items?: string[] };
 
 export const INSTALL_PARTS: Part[] = [
-  { id: "code", label: "Agent code", color: "var(--c1)" },
+  { id: "code", label: "Harness code", color: "var(--c1)" },
   { id: "runtime", label: "Runtime", color: "var(--c5)" },
   { id: "bytecode", label: "Bytecode copy", color: "var(--c3)" },
   { id: "extra", label: "Extra binaries and data", color: "var(--c4)" },
@@ -96,12 +96,20 @@ export function installRows(
     const first = median(group, "first_launch_bytes");
     return {
       id,
+      details: [
+        { label: "Installed", value: bytes(image.install_bytes) },
+        ...(first === undefined
+          ? [{ label: "Written at first launch", value: "–" }]
+          : first <= 0
+            ? [{ label: "Written at first launch", value: bytes(first) }]
+            : []),
+      ],
       pieces: [
         ...own.map((p) => ({
           ...p,
           value: p.value ?? Math.max(0, image.install_bytes - known),
         })),
-        ...(first && first >= FIRST_LAUNCH_MIN_BYTES
+        ...(first !== undefined && first > 0
           ? [
               {
                 part: "first",
