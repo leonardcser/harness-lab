@@ -67,9 +67,15 @@ jobs:
           pattern: data-*
           path: data/codebase
           merge-multiple: true
+      - name: Refresh GitHub stars
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 codebase/stars.py
       - name: Commit the new data
         run: |
-          git add data/codebase
+          git add data/codebase data/github-stars.json
           if git diff --cached --quiet; then
             echo "No new data"
             exit 0
