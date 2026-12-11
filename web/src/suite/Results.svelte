@@ -135,26 +135,12 @@
     </a>{:else}{v}{/if}
 {/snippet}
 
-{#snippet tuiTag()}
-  <span
-    class="shrink-0 border border-current/30 px-1 text-[10px] leading-4 opacity-80"
-  >
-    TUI
-  </span>
-{/snippet}
-
 {#snippet box(cell: Cell)}
   <div
     class="flex h-8 min-w-0 items-center gap-1.5 px-2.5 text-xs"
     title={cell.text}
   >
     <span class="truncate">{cell.text}</span>
-    {#if cell.tuiDiffers}<span
-        class="ml-auto"
-        title="The TUI gave another answer than headless"
-      >
-        {@render tuiTag()}
-      </span>{/if}
   </div>
 {/snippet}
 

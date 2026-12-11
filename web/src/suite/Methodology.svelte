@@ -21,13 +21,6 @@
     ],
     ["No tool", "For checks of plain text, such as a stream that stops."],
   ];
-  const FRONTENDS = [
-    ["Headless", "One prompt per run, as scripts and CI use the agent."],
-    [
-      "TUI",
-      "The interactive UI in a 120 × 40 terminal. The suite types, presses keys and reads the screen.",
-    ],
-  ];
   const RULES = [
     "Each tool call gets a result in the next message, and each result answers a call.",
     "Anthropic tool call IDs are unique and tool results come first in their message.",
@@ -147,7 +140,7 @@
 
   <Section
     title="Cases"
-    description="A scenario runs once per wire API the agent supports, per tool source, and per frontend. Each is a case."
+    description="Each check runs once per agent, headless, on its home route: its first wire API, with the MCP tool where it supports MCP. A check that needs another API or tool source runs on the first route that fits. Each run is a case."
   >
     <div class="grid max-w-2xl gap-8 text-sm sm:grid-cols-2">
       <div>
@@ -172,29 +165,12 @@
           {/each}
         </dl>
       </div>
-      <div class="sm:col-span-2">
-        <h3 class="font-medium">Frontends</h3>
-        <p class="mt-1 leading-relaxed text-muted">
-          The subject of a case decides where it runs. The agent loop runs
-          headless. What only a person at the keyboard does runs in the TUI.
-          User actions, such as Ctrl-C or continuing a session, run on both. A
-          TUI tag marks a different answer.
-        </p>
-        <dl class="mt-2 space-y-2">
-          {#each FRONTENDS as [name, text] (name)}
-            <div>
-              <dt>{name}</dt>
-              <dd class="leading-relaxed text-muted">{text}</dd>
-            </div>
-          {/each}
-        </dl>
-      </div>
     </div>
   </Section>
 
   <Section
     title="The harnesses"
-    description="Each harness runs at a pinned version, in the image that the resource bench builds."
+    description="Each harness runs at a pinned version, in its own pinned image."
   >
     <table class="w-full max-w-2xl text-sm">
       <tbody>
@@ -228,8 +204,8 @@
     <div class="max-w-2xl space-y-4 text-sm leading-relaxed text-muted">
       <p>
         <code class={code}>harnesses/NAME.toml</code> gives the command, the provider
-        URL per API, the MCP config, the agent's own tools and how to start its TUI.
-        It must not change the agent's policies, such as retries.
+        URL per API, the MCP config and the agent's own tools. It must not change
+        the agent's policies, such as retries.
       </p>
       <p>
         See the <a class="link" href={`${REPO}#add-a-harness`}>README</a> for every

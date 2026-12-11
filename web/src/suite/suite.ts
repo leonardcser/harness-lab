@@ -17,14 +17,12 @@ export type Check = {
   variants: string[];
 };
 
-/** One case: a scenario variant on one agent, over one wire API, tool source
- * and frontend. A case gives a row for each check that judges it. */
+/** One case: a scenario variant on one agent, over one wire API and tool
+ * source. A case gives a row for each check that judges it. */
 export type Row = {
   harness: string;
   api: "chat" | "responses" | "anthropic";
   tools: "mcp" | "native" | "none";
-  /** Headless, or the agent's interactive UI in a terminal. */
-  frontend: "headless" | "tui";
   /** The scenario and variant that ran, such as "tools.sequence/default". */
   case: string;
   check: string;
@@ -51,7 +49,11 @@ export type SpecArea = {
 export type Suite = {
   /** The name of the run, such as its date. */
   id: string;
-  run: { started: string; commit: string | null; profile?: "core" };
+  run: {
+    started: string;
+    commit: string | null;
+    profile?: "core";
+  };
   harnesses: Record<
     string,
     {
@@ -86,11 +88,11 @@ export function releaseUrl(agent: string, version: string): string | undefined {
 export const RUN_DATE = SUITE.run.started.slice(0, 10);
 /** The page of this run, which stays when newer runs come. */
 export const PERMALINK = `${SITE_PATH}suite/runs/${SUITE.id}/`;
-/** The cases that ran: an agent, frontend, API, tool source and scenario. */
+/** The cases that ran: an agent, API, tool source and scenario. */
 export const CASES = new Set(
   SUITE.rows
     .filter((r) => r.result !== "skip")
-    .map((r) => `${r.harness}/${r.frontend}/${r.api}/${r.tools}/${r.case}`),
+    .map((r) => `${r.harness}/${r.api}/${r.tools}/${r.case}`),
 ).size;
 
 export const LEVELS: { level: Level; title: string; description: string }[] = [
@@ -156,8 +158,6 @@ export type Cell = {
   tone: Tone;
   text: string;
   rows: Row[];
-  /** The TUI gave another answer than headless. */
-  tuiDiffers: boolean;
 };
 
 // The worst result of a cell decides its tone.
@@ -169,19 +169,7 @@ function summaries(rows: Row[]): Set<string> {
 
 export function cellOf(rows: Row[]): Cell {
   const measured = rows.filter((r) => r.result !== "skip");
-  const tui = measured.filter((r) => r.frontend === "tui");
-  const headless = measured.filter((r) => r.frontend === "headless");
-  const tuiDiffers =
-    tui.length > 0 &&
-    headless.length > 0 &&
-    [...summaries(tui)].sort().join() !==
-      [...summaries(headless)].sort().join();
-  const cell = (tone: Tone, text: string): Cell => ({
-    tone,
-    text,
-    rows,
-    tuiDiffers,
-  });
+  const cell = (tone: Tone, text: string): Cell => ({ tone, text, rows });
   if (!measured.length) return cell("none", "not measured");
   if (measured.every((r) => r.result === "label")) {
     const labels = summaries(measured);
@@ -257,7 +245,7 @@ export function summaryOf(agent: string, cells: Map<string, Row[]>) {
 }
 
 /** The rows of a cell with the same result and summary, joined, with where
- * each ran, such as "Chat, MCP tool, TUI". Details often differ only in a
+ * each ran, such as "Chat, MCP tool". Details often differ only in a
  * port or a time, so an outcome keeps the first, and where it is from when
  * the others differ. */
 export type Outcome = Pick<Row, "result" | "summary" | "detail"> & {
@@ -286,7 +274,6 @@ export function outcomesOf(rows: Row[]): Outcome[] {
       named ? row.case : "",
       PLACE_API[row.api],
       PLACE_TOOLS[row.tools],
-      row.frontend === "tui" ? "TUI" : "",
     ]
       .filter(Boolean)
       .join(", ");
