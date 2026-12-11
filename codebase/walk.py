@@ -142,7 +142,8 @@ def walk(repo, rev, store=None):
         raise SystemExit('A full clone is required: shallow history miscounts every snapshot.')
     tip = git('rev-parse', '--verify', f'{rev}^{{commit}}').strip().decode()
     meta = git('log', '--first-parent', '--reverse', '--format=%H%x00%ct%x00%aI%x00%s', tip)
-    commits = [decode(line).split('\0') for line in meta.splitlines()]
+    # Git separates records with LF; subjects can contain other line-break bytes.
+    commits = [decode(line).split('\0', 3) for line in meta.removesuffix(b'\n').split(b'\n')]
     log = diffs(git, tip)
     if [sha for sha, _, _ in log] != [c[0] for c in commits]:
         raise RuntimeError('git log and the commit list disagree')

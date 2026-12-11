@@ -76,6 +76,12 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(history.hours[2][23], 1)  # Tuesday 23:30 in the author's zone
         self.assertEqual({w: v[0] for w, v in history.weekly.items()}, {'2026-01-05': 3, '2026-01-12': 2})
 
+    def test_commit_subject_can_contain_other_line_break_bytes(self):
+        self.repo.commit('fix: subject\vwith vertical tab', '2026-01-15T09:00:00+00:00', {'src/b.ts': 'const b = 2;\n'})
+        history = walk(self.repo.path, 'main')
+        self.assertEqual(history.commits, 6)
+        self.assertEqual(history.types['fix'], 2)
+
     def test_stored_counts_are_reused_and_checked(self):
         store = Path(self.tmp.name, '.git', 'counts.json.gz')
         first = walk(self.repo.path, 'main', store)
