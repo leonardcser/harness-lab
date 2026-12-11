@@ -3,7 +3,14 @@
   import Section from "../ui/Section.svelte";
   import { href } from "../lib/route";
   import { SUITE_REPO as REPO } from "../lib/site";
-  import { AGENTS, LEVELS, RUN_DATE, SUITE, shownCases } from "./suite";
+  import {
+    AGENTS,
+    EXCLUDED,
+    LEVELS,
+    RUN_DATE,
+    SUITE,
+    shownCases,
+  } from "./suite";
 
   const APIS = [
     ["Chat Completions", "OpenAI's /v1/chat/completions"],
@@ -191,6 +198,25 @@
         {/each}
       </tbody>
     </table>
+    {#if EXCLUDED.length}
+      <h3 class="mt-6 text-sm font-medium">Left out of this run</h3>
+      <p class="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+        Two control checks run first. An agent that fails them has no results,
+        since no other check could be trusted.
+      </p>
+      <table class="mt-2 w-full max-w-2xl text-sm">
+        <tbody>
+          {#each EXCLUDED as [agent, reason] (agent)}
+            <tr class="border-b border-line last:border-0">
+              <td class="py-2 pr-4 whitespace-nowrap">
+                <Logo id={agent} repository />
+              </td>
+              <td class="w-full py-2 text-muted">{reason}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
     <p class="mt-4 text-sm text-muted">
       The <a class="link" href={href("bench")}>harness resource bench</a> measures
       the CPU, memory and disk use of the same harnesses.

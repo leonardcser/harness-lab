@@ -53,6 +53,8 @@ export type Suite = {
     started: string;
     commit: string | null;
     profile?: "core";
+    /** Agents the run left out, with why: a control check failed. */
+    excluded?: Record<string, string>;
   };
   harnesses: Record<
     string,
@@ -327,3 +329,8 @@ export const RESULT_TONE: Record<Result, Tone> = {
   pass: "pass",
   skip: "none",
 };
+
+/** The agents the run left out, by name, with why. */
+export const EXCLUDED = Object.entries(SUITE.run.excluded ?? {}).sort(
+  ([a], [b]) => a.localeCompare(b),
+);
