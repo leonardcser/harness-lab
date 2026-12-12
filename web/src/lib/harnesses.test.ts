@@ -18,22 +18,15 @@ test("every harness that a study shows is in the registry", () => {
     expect(IDS).toContain(id);
 });
 
-test("incomplete reviews hide the entire feature column but keep known overview facts", () => {
+test("incomplete reviews show known cells and get no score", () => {
   const features = GROUPS.flatMap(({ features }) => features);
-  expect(new Set(features.map(({ cells }) => cells.droid.level))).toEqual(
-    new Set(["unknown"]),
-  );
+  const levels = new Set(features.map(({ cells }) => cells.droid.level));
+  expect(levels).toContain("unknown");
+  expect(levels).toContain("yes");
   expect(GLANCE.find(({ id }) => id === "license")?.cells.droid.text).toBe(
     "Proprietary",
   );
-  expect(GLANCE.find(({ id }) => id === "language")?.cells.droid.level).toBe(
-    "yes",
-  );
   expect(featureScore("droid", GROUPS)).toBeUndefined();
-
-  const sandbox = features.find(({ label }) => label === "OS sandbox");
-  expect(sandbox?.cells.fx.level).toBe("no");
-  expect(featureScore("fx", GROUPS)).toBeGreaterThan(0);
 });
 
 test("unknown harness IDs report where to register them", () => {

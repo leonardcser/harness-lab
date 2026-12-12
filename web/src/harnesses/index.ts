@@ -2,7 +2,7 @@ import profiles from "../data/harness-features.json";
 import { REVIEWED_IDS, type ReviewedHarnessId } from "./reviews";
 import {
   FEATURES,
-  unverified,
+  unknownCell,
   type Cell,
   type FeatureId,
   type Review,
@@ -11,7 +11,7 @@ import {
 const reviewedCells = profiles as Record<ReviewedHarnessId, Review["cells"]>;
 
 const cellFor = (harness: ReviewedHarnessId, feature: FeatureId): Cell =>
-  reviewedCells[harness][feature] ?? unverified;
+  reviewedCells[harness][feature] ?? unknownCell;
 
 export type { Cell, Level } from "./features";
 
@@ -30,16 +30,6 @@ const definitions = Object.entries(FEATURES) as [
   FeatureId,
   (typeof FEATURES)[FeatureId],
 ][];
-const featureIds = definitions
-  .filter(([, { group }]) => group !== GLANCE_GROUP)
-  .map(([id]) => id);
-// Publish feature reviews as a whole, without hiding known facts at a glance.
-const incomplete = new Set(
-  REVIEWED_IDS.filter((harness) =>
-    featureIds.some((id) => cellFor(harness, id).level === "unknown"),
-  ),
-);
-
 const groups: Group[] = [];
 for (const [id, info] of definitions) {
   const feature: Feature = {
@@ -47,12 +37,7 @@ for (const [id, info] of definitions) {
     label: info.label,
     hint: "hint" in info ? info.hint : undefined,
     cells: Object.fromEntries(
-      REVIEWED_IDS.map((harness) => [
-        harness,
-        info.group !== GLANCE_GROUP && incomplete.has(harness)
-          ? unverified
-          : cellFor(harness, id),
-      ]),
+      REVIEWED_IDS.map((harness) => [harness, cellFor(harness, id)]),
     ) as Record<ReviewedHarnessId, Cell>,
   };
   const group = groups.find((g) => g.label === info.group);

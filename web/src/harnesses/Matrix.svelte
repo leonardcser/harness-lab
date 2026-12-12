@@ -12,7 +12,7 @@
   import type { ClassValue } from "svelte/elements";
   import { languageColors } from "../codebase/language-colors";
   import HarnessColumnHeading from "../ui/HarnessColumnHeading.svelte";
-  import { unverified } from "./features";
+  import { unknownCell } from "./features";
   import {
     RANKED as harnesses,
     featureScore,
@@ -128,7 +128,7 @@
                     result === undefined ? "text-faint" : "text-muted",
                   ]}
                 >
-                  {result ?? unverified.text}
+                  {result ?? unknownCell.text}
                 </div>
               {/if}
             </th>
@@ -189,7 +189,7 @@
                   data-harness={harness}
                   data-tip={cell.level === "unknown" ? cell.text : undefined}
                   class="px-3 py-2"
-                  class:unverified={cell.level === "unknown"}
+                  class:unknown={cell.level === "unknown"}
                 >
                   {#if cell.level === "unknown"}
                     <span class="sr-only forced-colors:not-sr-only">
@@ -235,8 +235,8 @@
     {/each}
   {/if}
   <span class="flex items-center gap-2">
-    <i aria-hidden="true" class="unverified h-3 w-5 border border-line"></i>
-    {unverified.text}
+    <i aria-hidden="true" class="unknown h-3 w-5 border border-line"></i>
+    {unknownCell.text}
   </span>
   <span class="ml-auto text-faint">
     {marks
@@ -247,13 +247,13 @@
 </p>
 
 <style>
-  td.unverified {
+  td.unknown {
     /* Keep the offscreen label inside the table's scroll area. */
     position: relative;
     cursor: help;
   }
 
-  .unverified {
+  .unknown {
     background-image: repeating-linear-gradient(
       135deg,
       color-mix(in oklab, var(--faint) 25%, transparent) 0 1px,

@@ -2,7 +2,7 @@
 // row.
 
 export type Level = "yes" | "some" | "no" | "unknown";
-export const unverified = { level: "unknown", text: "Not verified" } as const;
+export const unknownCell = { level: "unknown", text: "Unknown" } as const;
 /** `text` fits on one line. `detail` tells more on hover. */
 export type Cell = { level: Level; text: string; detail?: string };
 
