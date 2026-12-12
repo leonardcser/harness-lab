@@ -1,14 +1,14 @@
 import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  version: "19.3.0",
-  month: "2026-11",
-  source: "https://github.com/can1357/oh-my-pi/tree/v19.3.0",
+  version: "19.5.1",
+  month: "2026-12",
+  source: "https://github.com/can1357/oh-my-pi/tree/v19.5.1",
   cells: {
     // At a glance
     language: yes(
       "TypeScript, Rust",
-      "TypeScript on Bun, with about 740,000 lines of Rust.",
+      "TypeScript on Bun, with about 1,000,000 lines of Rust.",
     ),
     nativeBinary: no(
       "It is a Bun executable with the runtime inside, plus a Rust core.",
@@ -25,11 +25,14 @@ export default {
     ),
     tools: tools(
       "ask",
+      "ast_edit",
       "bash",
+      "debug",
       "edit",
       "eval",
       "glob",
       "grep",
+      "lsp",
       "read",
       "task",
       "todo",
@@ -43,10 +46,13 @@ export default {
     fullHistory: yes("Yes", "Compactions show as a divider in the transcript."),
     transcriptSearch: yes(
       "Full screen",
-      "Full-screen mode adds scrollback search and prompt navigation. In inline mode, press f in the rewind view to filter the transcript.",
+      "Alt+/ finds text in the full-screen transcript. Press f in the rewind view to filter the transcript.",
     ),
     ephemeralSessions: yes("--no-session", "Does not save the session."),
-    rewind: some("Chat only"),
+    rewind: some(
+      "Chat only",
+      "Esc Esc or /rewind returns to an earlier message. No file restore was found.",
+    ),
     whileItWorks: yes("Both", "Enter steers. Ctrl+Enter queues."),
     sideQuestion: yes("/btw"),
 
@@ -55,7 +61,7 @@ export default {
     goals: yes("/goal, /loop"),
     worktrees: yes(
       "Yes",
-      "/wt. Subagents can also work in their own worktrees.",
+      "/wt moves the session into a new worktree. Subagents can work in their own worktrees when task isolation is on.",
     ),
     diffViewer: yes("/git", "A split diff viewer with staging and commits."),
     fileViewer: no(),
@@ -81,13 +87,16 @@ export default {
 
     // Extending
     plugins: yes("TypeScript", "Extensions and a plugin marketplace."),
-    hotReload: yes(
+    hotReload: some(
       "/reload-plugins",
-      "Reloads skills, commands, hooks, tools, agents and MCP servers.",
+      "Reloads skills, commands, agents and MCP servers. Extension hooks and tools need a restart.",
     ),
     pluginUi: yes(),
     hooks: yes("Extensions"),
-    sdk: yes("TS, RPC"),
+    sdk: yes(
+      "TS, RPC",
+      "A TypeScript SDK, and Python, Go and Rust clients for the RPC mode.",
+    ),
 
     // Interface
     editors: yes("ACP", "For example in Zed."),

@@ -1,9 +1,9 @@
 import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  version: "1.7.0",
-  month: "2026-11",
-  source: "https://github.com/earendil-works/pi/tree/v1.7.0",
+  version: "1.10.0",
+  month: "2026-12",
+  source: "https://github.com/earendil-works/pi/tree/v1.10.0",
   cells: {
     // At a glance
     language: yes("TypeScript, Node"),
@@ -16,10 +16,7 @@ export default {
       "llama.cpp is built in. Ollama, LM Studio and others work through models.json.",
     ),
     tools: tools("bash", "edit", "read", "write"),
-    sessionData: yes(
-      "JSONL",
-      "Compatible terminals can reopen a saved session after a terminal restart, with its original tool restrictions and instructions.",
-    ),
+    sessionData: yes("JSONL"),
 
     // Sessions
     fullHistory: no("Shows what compaction kept."),
@@ -46,8 +43,8 @@ export default {
 
     // Agent
     subagents: no("Left out on purpose. Extensions can add them."),
-    webSearch: no("Extensions can add it."),
-    webFetch: no("Extensions can add it."),
+    webSearch: no("Extensions or MCP servers can add it."),
+    webFetch: no("Extensions or MCP servers can add it."),
     languageServers: no(),
     backgroundShells: no(),
 
@@ -67,7 +64,6 @@ export default {
 
     // Interface
     editors: no(),
-    desktopOrWeb: no(),
     vimMode: some(
       "Extension",
       "An example extension adds a basic modal editor to the prompt.",

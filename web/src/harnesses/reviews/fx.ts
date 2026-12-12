@@ -1,9 +1,9 @@
 import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  version: "0.0.18",
-  month: "2026-11",
-  source: "https://github.com/vercel-labs/fx/tree/v0.0.18",
+  version: "0.0.20",
+  month: "2026-12",
+  source: "https://github.com/vercel-labs/fx/tree/v0.0.20",
   cells: {
     // At a glance
     language: yes("Zig"),
@@ -12,7 +12,7 @@ export default {
     windows: no(),
     models: yes(
       "Multiple providers",
-      "Vercel AI Gateway and Token Pass, ChatGPT and Grok plans, and any Chat Completions, Responses or Anthropic Messages API.",
+      "Vercel AI Gateway and Token Pass, ChatGPT, Grok and Google AI Ultra plans, a Gemini API key, and any Chat Completions, Responses or Anthropic Messages API.",
     ),
     localModels: yes("Yes", "Any Chat Completions server, such as Ollama."),
     tools: tools(
@@ -20,18 +20,24 @@ export default {
       "edit_file",
       "glob_files",
       "grep_files",
+      "install_skill",
       "read_file",
       "read_tool_result",
       "shell",
       "subagent",
       "toolbox",
+      "vision",
       "web_fetch",
+      "web_search",
       "write_file",
     ),
     sessionData: yes("JSONL, files"),
 
     // Sessions
-    fullHistory: some("Scrollback", "The terminal keeps the history."),
+    fullHistory: yes(
+      "Ctrl+O",
+      "Full detail scrolls back through earlier turns, one compaction at a time. Compaction keeps the full text on disk.",
+    ),
     transcriptSearch: some("Scrollback", "You search with the terminal."),
     ephemeralSessions: some(
       "Headless",
@@ -41,7 +47,10 @@ export default {
       "Chat, undo",
       "/fork goes back to an earlier prompt. /undo reverts the last file change.",
     ),
-    whileItWorks: some("Steer", "Enter steers. It has no queue."),
+    whileItWorks: some(
+      "Steer",
+      "A follow-up prompt steers the turn. One with an image or skill ends the turn and runs next.",
+    ),
     sideQuestion: no(),
 
     // Workflow
@@ -56,8 +65,8 @@ export default {
     // Agent
     subagents: yes(),
     webSearch: some(
-      "Some models",
-      "Only for models that support web search, such as through AI Gateway.",
+      "AI Gateway only",
+      "AI Gateway searches with Exa. Google, ChatGPT, Grok and custom connections can only fetch URLs.",
     ),
     webFetch: yes(),
     languageServers: no(),
@@ -68,23 +77,32 @@ export default {
       "Model review",
       "Routine work runs. A model checks the rest. Ask mode asks you.",
     ),
-    osSandbox: no(
-      "Approved commands run as host subprocesses. Permission review is not OS isolation.",
+    osSandbox: some(
+      "Remote, experimental",
+      "Commands run as host subprocesses by default, and permission review is not OS isolation. With experimental.sandbox_execution on, shell commands can run in a Vercel Sandbox.",
     ),
 
     // Extending
-    plugins: no("You can use it as a library instead."),
-    hotReload: some(
-      "MCP settings",
-      "Changes to MCP servers apply without a restart. It has no plugins.",
+    plugins: some(
+      "Experimental mods",
+      "Off by default. With experimental.mods on, /mods installs packages of skills, agent profiles, model connections, MCP servers and themes.",
     ),
-    pluginUi: no(),
-    hooks: no("The library can only watch events."),
+    hotReload: yes(
+      "Skills, MCP, themes",
+      "New and changed skills load on the next prompt. MCP server changes apply without a restart. Theme files redraw within seconds.",
+    ),
+    hooks: some(
+      "Experimental",
+      "Off by default. With experimental.hooks on, fx runs hook files that you trust. The library can also watch events.",
+    ),
     sdk: yes("Node, Wasm"),
 
     // Interface
-    editors: yes("ACP", "Agent Client Protocol, for editors such as Zed."),
-    desktopOrWeb: no(),
+    editors: yes("ACP", "Agent Client Protocol, through fx acp."),
+    desktopOrWeb: some(
+      "Browser demo",
+      "fx.sh/try runs fx in the browser through WebAssembly. It has no desktop or web app.",
+    ),
     vimMode: no(),
     screen: some("Inline"),
     notifications: some(

@@ -1,13 +1,11 @@
-import { no, some, tools, yes, type Review } from "../features";
+import { some, yes, type Review } from "../features";
 
 export default {
-  version: "2.1.332",
-  month: "2026-11",
+  version: "2.1.346",
+  month: "2026-12",
   source: "https://code.claude.com/docs/en/overview",
   cells: {
     // At a glance
-    language: yes("TypeScript, Bun"),
-    nativeBinary: no("It is a Bun executable with the runtime inside."),
     license: { level: "no", text: "Proprietary" },
     windows: yes(),
     models: some(
@@ -18,41 +16,12 @@ export default {
       "Yes",
       "Ollama documents connecting Claude Code to its local Anthropic-compatible API.",
     ),
-    tools: tools(
-      "Agent",
-      "AskUserQuestion",
-      "Bash",
-      "CronCreate",
-      "CronDelete",
-      "CronList",
-      "DesignSync",
-      "Edit",
-      "EnterPlanMode",
-      "EnterWorktree",
-      "ExitPlanMode",
-      "ExitWorktree",
-      "ListAgents",
-      "Monitor",
-      "NotebookEdit",
-      "Read",
-      "ReportFindings",
-      "ScheduleWakeup",
-      "SendMessage",
-      "Skill",
-      "TaskStop",
-      "ToolSearch",
-      "WebFetch",
-      "WebSearch",
-      "Workflow",
-      "Write",
-    ),
     sessionData: yes("JSONL"),
 
     // Sessions
-    fullHistory: yes(),
     transcriptSearch: some(
       "Full screen",
-      "Ctrl+O opens the transcript, then / searches it. In the classic renderer, send the transcript to the terminal and search there.",
+      "Ctrl+O opens the transcript, then / searches it. Search is documented for full screen rendering.",
     ),
     ephemeralSessions: some(
       "Headless",
@@ -70,12 +39,12 @@ export default {
 
     // Workflow
     planMode: yes("Yes", "/plan or Shift+Tab."),
-    goals: yes("/goal, /loop", "/loop repeats a prompt on an interval."),
+    goals: yes("/goal"),
     worktrees: yes("Yes", "--worktree."),
     diffViewer: yes("/diff"),
     fileViewer: some(
       "Desktop app",
-      "The desktop app has a file pane that opens and edits files. The terminal UI has none.",
+      "The desktop app has a Files pane that opens and edits files.",
     ),
     codeReview: yes("/review", "Also /security-review."),
     memory: yes(),
@@ -91,7 +60,7 @@ export default {
     asksFirst: yes(),
     osSandbox: some(
       "Opt-in",
-      "Seatbelt on macOS and bubblewrap on Linux or WSL2. The native Windows CLI runs shell commands without this sandbox.",
+      "Off until turned on. It runs on macOS, Linux and WSL2, with bubblewrap on Linux. It is not supported on native Windows.",
     ),
 
     // Extending
@@ -105,9 +74,9 @@ export default {
     ),
     pluginUi: yes(
       "Mods",
-      "Mods draw panes and bands, redraw the interface and run code on events.",
+      "Mods are plugins that add panes and commands and change how the interface is drawn.",
     ),
-    hooks: yes("33 events"),
+    hooks: yes("35 events"),
     sdk: yes("TS, Python"),
 
     // Interface
@@ -125,10 +94,5 @@ export default {
       "Yes",
       "JSON files in ~/.claude/themes, or from plugins.",
     ),
-    latexMath: some(
-      "VS Code",
-      "The VS Code panel typesets math. The terminal does not.",
-    ),
-    diagrams: no(),
   },
 } satisfies Review;

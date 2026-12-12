@@ -1,9 +1,9 @@
 import { no, some, tools, yes, type Review } from "../features";
 
 export default {
-  version: "0.8.1",
-  month: "2026-11",
-  source: "https://github.com/leonardcser/smelt/tree/v0.8.1",
+  version: "0.10.0",
+  month: "2026-12",
+  source: "https://github.com/leonardcser/smelt/tree/v0.10.0",
   cells: {
     // At a glance
     language: yes("Rust"),
@@ -23,6 +23,7 @@ export default {
       "glob",
       "grep",
       "load_skill",
+      "present_plan",
       "read_file",
       "read_process_output",
       "show_image",
@@ -40,9 +41,12 @@ export default {
     transcriptSearch: yes("Yes", "Search with / and ?, as in Vim."),
     ephemeralSessions: yes(
       "--ephemeral",
-      "Does not save the session or list it for resume.",
+      "The session is deleted on exit and never listed for resume.",
     ),
-    rewind: some("Chat only"),
+    rewind: some(
+      "Chat only",
+      "Esc Esc or /rewind rolls the conversation back to an earlier message. File edits stay.",
+    ),
     whileItWorks: yes("Both", "Enter queues. Ctrl+Enter steers."),
     sideQuestion: yes("/btw"),
 
@@ -50,7 +54,7 @@ export default {
     planMode: yes("Yes", "Shift+Tab. Plans are saved as files."),
     goals: some(
       "Opt-in",
-      "A bundled plugin that is off by default. After a usage limit, it resumes on its own.",
+      'A bundled plugin that is off by default. Add require("smelt.plugins.goal") to init.lua.',
     ),
     worktrees: yes(
       "Yes",
@@ -73,8 +77,9 @@ export default {
 
     // Safety
     asksFirst: yes(),
-    osSandbox: no(
-      "Not in 0.8.1. The unreleased main branch adds a shell filesystem sandbox with bubblewrap on Linux and Seatbelt on macOS. It does not isolate the network or sandbox plugins.",
+    osSandbox: some(
+      "Files only",
+      "Commands run in bubblewrap on Linux and Seatbelt on macOS, with the access of the mode. It does not limit the network, and it is off on Windows and when bwrap is missing. The docs call it a convenience, not a security boundary.",
     ),
 
     // Extending
@@ -85,12 +90,18 @@ export default {
     ),
     pluginUi: yes(),
     hooks: yes("Lua"),
-    sdk: no(),
+    sdk: some(
+      "Headless",
+      "No library. smelt --headless --format json streams events for scripts.",
+    ),
 
     // Interface
     editors: no(),
     desktopOrWeb: no(),
-    vimMode: yes("Everywhere", "In the prompt and the transcript."),
+    vimMode: yes(
+      "Everywhere",
+      "Off by default: set smelt.settings.vim = true. Works in the prompt and the transcript.",
+    ),
     screen: some("Full screen"),
     notifications: some("Opt-in", "Off by default."),
     voiceInput: no(),
