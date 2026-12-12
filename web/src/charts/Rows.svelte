@@ -12,10 +12,13 @@
     label,
     cells,
     tip,
+    legend,
     head,
     foot,
     end,
+    keyboard = false,
   }: {
+    keyboard?: boolean;
     rows: R[];
     /** Grid columns after the logo. */
     columns?: string;
@@ -23,6 +26,7 @@
     cells: Snippet<[R]>;
     /** The hovered row, and the `data-part` of the hovered element. */
     tip: Snippet<[R, string | null]>;
+    legend?: Snippet;
     head?: Snippet;
     foot?: Snippet;
     /**
@@ -32,6 +36,10 @@
     end?: Snippet<[R]>;
   } = $props();
 
+  const grid = $derived([
+    "grid gap-x-2 text-sm sm:grid-cols-[8.5rem_var(--columns)] sm:gap-x-3",
+    end ? "grid-cols-[var(--columns)]" : "grid-cols-[6.5rem_var(--columns)]",
+  ]);
   let box = $state<HTMLDivElement>();
   let hover = $state<{
     row: R;
@@ -40,6 +48,18 @@
     y: number;
     touch: boolean;
   } | null>(null);
+
+  function inspect(row: R, element: Element) {
+    if (!box) return;
+    const bounds = element.getBoundingClientRect();
+    hover = {
+      row,
+      part: null,
+      x: bounds.width / 2,
+      y: bounds.top - box.getBoundingClientRect().top + bounds.height / 2,
+      touch: true,
+    };
+  }
 
   function probe({ x, y, target, touch }: Probe) {
     const id = target?.closest<HTMLElement>("[data-row]")?.dataset.row;
@@ -62,29 +82,48 @@
   </div>
 {/snippet}
 
+{#if legend || head}
+  <div class={grid} style:--columns={columns}>
+    {#if legend}<div class="col-span-full">{@render legend()}</div>{/if}
+    {#if head}{@render line(head)}{/if}
+  </div>
+{/if}
 <div
   bind:this={box}
-  class={[
-    "relative grid gap-x-2 text-sm sm:grid-cols-[8.5rem_var(--columns)] sm:gap-x-3",
-    end ? "grid-cols-[var(--columns)]" : "grid-cols-[6.5rem_var(--columns)]",
-  ]}
+  class={["relative", grid]}
   style:--columns={columns}
   {@attach scrub(probe, () => (hover = null))}
 >
-  {#if head}{@render line(head)}{/if}
   {#each rows as row (row.id)}
-    <div
+    <svelte:element
+      this={keyboard ? "button" : "div"}
       class={[
-        "col-span-full grid grid-cols-subgrid transition-opacity",
+        "col-span-full grid grid-cols-subgrid text-left transition-opacity",
         hover && hover.row.id !== row.id && "opacity-35",
       ]}
-      role="img"
+      role={keyboard ? undefined : "img"}
+      type={keyboard ? "button" : undefined}
+      onfocus={(event: FocusEvent) => {
+        const el = event.currentTarget;
+        if (el instanceof Element && el.matches(":focus-visible"))
+          inspect(row, el);
+      }}
+      onclick={keyboard
+        ? (event: MouseEvent) => {
+            if (event.currentTarget instanceof Element)
+              inspect(row, event.currentTarget);
+          }
+        : undefined}
+      onblur={() => (hover = null)}
+      onkeydown={(event: KeyboardEvent) => {
+        if (event.key === "Escape") hover = null;
+      }}
       aria-label={label(row)}
       data-row={row.id}
     >
       <div
         class={[
-          "flex items-center justify-between sm:h-8",
+          "flex items-center justify-between self-center sm:h-8",
           end ? "h-7" : "h-8",
         ]}
       >
@@ -92,7 +131,7 @@
         {#if end}<div class="sm:hidden">{@render end(row)}</div>{/if}
       </div>
       {@render cells(row)}
-    </div>
+    </svelte:element>
   {/each}
   {#if foot}{@render line(foot)}{/if}
   {#if hover}

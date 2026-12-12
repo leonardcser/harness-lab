@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Results from "../../suite/Results.svelte";
 import CopyLink from "../../ui/CopyLink.svelte";
 import PageHead from "../../ui/PageHead.svelte";
+import Sources from "../../ui/Sources.astro";
 import { href } from "../../lib/route";
 import { SUITE_REPO } from "../../lib/site";
 import {
@@ -13,6 +14,7 @@ import {
   GRADED,
   index,
   LEVELS,
+  releaseUrl,
   SUITE,
   summaryOf,
 } from "../../suite/suite";
@@ -73,7 +75,7 @@ const early = `(() => {
   <!-- The reader's filters, in the bar of the study's pages. -->
   <div
     slot="toolbar"
-    class="flex items-center gap-x-2 text-xs max-[375px]:gap-x-1 sm:gap-x-4 sm:text-sm"
+    class="flex items-center gap-x-2 text-xs max-[375px]:-mx-2 max-[375px]:gap-x-1 max-[375px]:tracking-tight sm:gap-x-4 sm:text-sm max-[375px]:[&>label]:gap-0.5"
     role="group"
     aria-label="Show"
     data-suite-filters
@@ -126,6 +128,24 @@ const early = `(() => {
       {SUITE.run.profile === "core" && <span>Core checks only</span>}
       <span>{AGENTS.length} harnesses</span>
       <span>{CASES.toLocaleString("en")} cases</span>
+      <Sources
+        groups={[
+          {
+            label: "Harnesses tested",
+            detail: `${RUN_DATE} · ${CASES.toLocaleString("en")} cases`,
+            commit: SUITE.run.commit
+              ? {
+                  hash: SUITE.run.commit,
+                  href: `${SUITE_REPO}/commit/${SUITE.run.commit}`,
+                }
+              : undefined,
+            rows: AGENTS.map((id) => {
+              const { version } = SUITE.harnesses[id]!;
+              return { id, version, href: releaseUrl(id, version) };
+            }),
+          },
+        ]}
+      />
     </Fragment>
   </PageHead>
   <Results />

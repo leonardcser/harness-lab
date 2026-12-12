@@ -10,6 +10,8 @@ export interface StackRow {
   id: string;
   pieces: { part: string; value: number; items?: string[] }[];
   details?: { label: string; value: string }[];
+  /** Qualifies the displayed sum when it only covers part of the measure. */
+  qualifier?: string;
 }
 
 /** The sort key for the sum of all parts. */

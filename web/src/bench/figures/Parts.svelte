@@ -35,10 +35,16 @@
 </script>
 
 <Figure {title} {note} {more}>
-  <Stack
-    rows={rows.filter((r) => filter.shown(r.id))}
-    parts={PARTS[parts]}
-    format={bytes}
-    {mark}
-  />
+  {#if rows.some((r) => filter.shown(r.id))}
+    <Stack
+      rows={rows.filter((r) => filter.shown(r.id))}
+      parts={PARTS[parts]}
+      format={bytes}
+      {mark}
+    />
+  {:else}
+    <p class="row-span-2 text-sm text-muted">
+      No measurements for this selection.
+    </p>
+  {/if}
 </Figure>

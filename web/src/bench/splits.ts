@@ -2,7 +2,7 @@
 
 import { bytes } from "../lib/format";
 import type { Part as StackPart, StackRow } from "../lib/stack";
-import type { Group, Manifest } from "./data";
+import type { Group, Row, Stat } from "./data";
 import { marks } from "./data";
 
 export type Part = StackPart & {
@@ -14,6 +14,7 @@ export type Part = StackPart & {
 export type Piece = { part: string; value?: number; items?: string[] };
 
 export const INSTALL_PARTS: Part[] = [
+  { id: "installed", label: "Installed", color: "var(--bar)" },
   { id: "code", label: "Harness code", color: "var(--c1)" },
   { id: "runtime", label: "Runtime", color: "var(--c5)" },
   { id: "bytecode", label: "Bytecode copy", color: "var(--c3)" },
@@ -84,30 +85,37 @@ function firstLaunchItems(
 /** The install, split by `pieces`, and what the agent writes into its home
  * folder at the first launch of `startup`, with the `files` that it holds. */
 export function installRows(
-  manifest: Manifest,
-  pieces: Record<string, Piece[]>,
+  install: Row[],
   startup: Map<string, Group>,
-  files: Record<string, FirstLaunchFiles>,
+  pieces: Record<string, Piece[]> = {},
+  files: Record<string, FirstLaunchFiles> = {},
 ): StackRow[] {
-  return Object.entries(manifest.config.images.agents).map(([id, image]) => {
-    const own = pieces[id] ?? [{ part: "other" }];
+  return install.map(({ id, stat }) => {
+    const own = pieces[id] ?? [{ part: "installed" }];
     const known = own.reduce((n, p) => n + (p.value ?? 0), 0);
     const group = startup.get(id);
-    const first = median(group, "first_launch_bytes");
+    const growth = group?.metrics.first_launch_bytes;
+    const first =
+      growth && growth.n === group?.metrics.input_ready_seconds?.n
+        ? growth.median
+        : undefined;
+    const details = pieces[id]
+      ? [{ label: "Installed", value: bytes(stat.median) }]
+      : [];
+    if (first === undefined || first <= 0) {
+      details.push({
+        label: "First launch",
+        value: first === undefined ? "Not measured" : bytes(first),
+      });
+    }
     return {
       id,
-      details: [
-        { label: "Installed", value: bytes(image.install_bytes) },
-        ...(first === undefined
-          ? [{ label: "Written at first launch", value: "–" }]
-          : first <= 0
-            ? [{ label: "Written at first launch", value: bytes(first) }]
-            : []),
-      ],
+      qualifier: first === undefined || first < 0 ? "install only" : undefined,
+      details,
       pieces: [
         ...own.map((p) => ({
           ...p,
-          value: p.value ?? Math.max(0, image.install_bytes - known),
+          value: p.value ?? Math.max(0, stat.median - known),
         })),
         ...(first !== undefined && first > 0
           ? [
@@ -145,6 +153,32 @@ export function taskRows(
       },
     ];
   });
+}
+
+export type PeakMemoryRow = { id: string; headless: Stat; tui: Stat };
+
+/** Compare the same task and all its repeats, never an unmatched peak. */
+export function peakMemoryRows(
+  tui: Map<string, Group>,
+  headless: Map<string, Group>,
+): PeakMemoryRow[] {
+  const rows: PeakMemoryRow[] = [];
+  for (const [id, group] of tui) {
+    const other = headless.get(id);
+    if (!other || group.rate !== other.rate || group.turns !== other.turns)
+      continue;
+    const a = other.metrics.peak_memory_bytes;
+    const b = group.metrics.peak_memory_bytes;
+    if (
+      a &&
+      b &&
+      a.n === b.n &&
+      a.n === other.metrics.cpu_seconds?.n &&
+      b.n === group.metrics.cpu_seconds?.n
+    )
+      rows.push({ id, headless: a, tui: b });
+  }
+  return rows.sort((a, b) => a.tui.median - b.tui.median);
 }
 
 /** Idle memory split into heap and data, which is the anonymous memory, and

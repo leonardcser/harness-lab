@@ -4,6 +4,8 @@
 import { repoOf, tagOf } from "../lib/harness-links";
 import type { FirstLaunchFiles, Piece } from "./splits";
 
+export const REVIEWED_RUN = "2026-11-27";
+
 export type Agent =
   "claude-code" | "codex" | "fx" | "omp" | "opencode" | "pi" | "smelt";
 

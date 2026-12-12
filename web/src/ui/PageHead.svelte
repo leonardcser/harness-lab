@@ -37,10 +37,10 @@
   </h1>
   <p class="mt-4 leading-relaxed text-muted">{@render children()}</p>
   {#if facts}
-    <p
-      class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-faint *:whitespace-nowrap"
+    <div
+      class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-faint [&>span]:whitespace-nowrap"
     >
       {@render facts()}
-    </p>
+    </div>
   {/if}
 </div>

@@ -1,9 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageHead from "../../ui/PageHead.svelte";
-import SummaryTable from "../../codebase/figures/SummaryTable.svelte";
-import { harnesses } from "../../codebase/data";
-import { summaryRow } from "../../codebase/summary";
+import Section from "../../ui/Section.svelte";
+import Comparison from "../../codebase/figures/Comparison.svelte";
+import Trend from "../../codebase/figures/Trend.svelte";
+import { harnesses, period } from "../../codebase/data";
+import { activity, size, languages } from "../../codebase/model";
+import Sources from "../../ui/Sources.astro";
 import { href } from "../../lib/route";
 import home from "../../data/home.json";
 
@@ -12,18 +15,74 @@ const { date } = home.codebase;
 
 <Base study="codebase">
   <PageHead section="codebase">
-    The Git history of each open-source harness, from its first commit to today:
-    how much code and tests it holds, how fast it changes, and how long its
-    lines last.
+    Compare how much code each open-source project maintains, how it grew and
+    how much changed recently. Counts cover the whole repository, not just the
+    CLI.
     <!-- prettier-ignore -->
     <a class="link" href={href("codebase", "methodology")}>How it works</a>.
     <Fragment slot="facts">
       <span>
-        Updated at <time datetime={date}>{date}</time>
+        Latest commit <time datetime={date}>{date}</time>
       </span>
       <span>{harnesses.length} harnesses</span>
       <span>Updated every week</span>
+      <Sources
+        groups={[
+          {
+            label: "Latest commits counted",
+            rows: harnesses.map(({ id, date, tip, repo }) => ({
+              id,
+              date,
+              version: tip.slice(0, 7),
+              href: `${repo}/commit/${tip}`,
+            })),
+          },
+        ]}
+      />
     </Fragment>
   </PageHead>
-  <SummaryTable client:load rows={harnesses.map(summaryRow)} />
+  <div id="size">
+    <Section
+      title="Codebase size"
+      description="How much code is there? Switch to shares to compare the balance of source and tests across projects of different sizes."
+    >
+      <Comparison
+        client:load
+        title="Source and test code"
+        charts={size(harnesses)}
+      />
+    </Section>
+  </div>
+  <div id="growth">
+    <Section
+      title="Growth"
+      description="Follow each project over time, or align the first commits to compare projects at the same age. Forks include inherited history."
+    >
+      <Trend client:idle />
+    </Section>
+  </div>
+  <div id="activity">
+    <Section
+      title="Recent activity"
+      description={`Weekly averages over the same 12 full weeks, ${period.start} to ${period.last}. A high commit count can reflect how a project merges changes.`}
+    >
+      <Comparison
+        client:idle
+        title="Changes per week"
+        charts={activity(harnesses, period)}
+      />
+    </Section>
+  </div>
+  <div id="languages">
+    <Section
+      title="Languages"
+      description="Which languages make up each project? Hover or press and hold a bar for the breakdown."
+    >
+      <Comparison
+        client:idle
+        title="Share of lines by language"
+        charts={[languages(harnesses)]}
+      />
+    </Section>
+  </div>
 </Base>

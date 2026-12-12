@@ -21,7 +21,7 @@
     more,
   }: {
     title: string;
-    note: string;
+    note?: string;
     series: Series[];
     yFormat: FormatName;
     xFormat?: FormatName;
@@ -38,13 +38,17 @@
 </script>
 
 <Figure {title} {note} {more}>
-  <Lines
-    series={series.filter((s) => filter.shown(s.id))}
-    yFormat={FORMATS[yFormat]}
-    xFormat={xLabels ? (v) => xLabels[v]! : xFormat && FORMATS[xFormat]}
-    {xLabel}
-    {xTicks}
-    {x}
-    {unit}
-  />
+  {#if series.some((s) => filter.shown(s.id) && s.points.length)}
+    <Lines
+      series={series.filter((s) => filter.shown(s.id))}
+      yFormat={FORMATS[yFormat]}
+      xFormat={xLabels ? (v) => xLabels[v]! : xFormat && FORMATS[xFormat]}
+      {xLabel}
+      {xTicks}
+      {x}
+      {unit}
+    />
+  {:else}
+    <p class="text-sm text-muted">No measurements for this selection.</p>
+  {/if}
 </Figure>

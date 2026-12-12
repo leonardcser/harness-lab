@@ -1,0 +1,97 @@
+---
+import { nameOf } from "../lib/harnesses";
+
+interface Props {
+  groups: {
+    label: string;
+    detail?: string;
+    commit?: { hash: string; href: string };
+    rows: { id: string; version: string; href?: string; date?: string }[];
+  }[];
+}
+
+const { groups } = Astro.props;
+---
+
+<button
+  type="button"
+  commandfor="sources"
+  command="show-modal"
+  aria-haspopup="dialog"
+  class="-my-1 cursor-pointer py-1 text-muted underline decoration-faint/50 underline-offset-3 hover:text-fg"
+>
+  Sources
+</button>
+<dialog
+  id="sources"
+  closedby="any"
+  aria-labelledby="sources-title"
+  class="m-auto max-h-[85dvh] w-md overflow-y-auto overscroll-contain rounded-lg border border-line bg-bg text-sm text-fg shadow-xl backdrop:bg-black/40"
+>
+  <div class="sticky top-0 flex items-center justify-between border-b border-line bg-bg px-4 py-2 sm:px-6">
+    <h2 id="sources-title" class="text-lg font-semibold">
+      Versions and sources
+    </h2>
+    <button
+      type="button"
+      commandfor="sources"
+      command="close"
+      class="-mr-2 cursor-pointer p-2 text-muted hover:text-fg"
+    >
+      Close
+    </button>
+  </div>
+  <div class="space-y-6 p-4 sm:p-6">
+    {groups.map(({ label, detail, commit, rows }) => (
+      <section>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 class="font-medium">{label}</h3>
+          {commit && (
+            <a
+              class="font-mono text-xs link"
+              href={commit.href}
+              aria-label={`${label} commit ${commit.hash.slice(0, 7)}`}
+            >
+              {commit.hash.slice(0, 7)}
+            </a>
+          )}
+        </div>
+        {detail && <p class="mt-1 text-muted">{detail}</p>}
+        <ul class="mt-2 divide-y divide-line">
+          {rows.map(({ id, version, href, date }) => (
+            <li class="flex items-baseline justify-between gap-3 py-2">
+              <span>{nameOf(id)}</span>
+              <span class="text-right wrap-anywhere">
+                {date && (
+                  <time
+                    datetime={date}
+                    class="mr-3 text-muted max-sm:mr-0 max-sm:block"
+                  >
+                    {date}
+                  </time>
+                )}
+                {href ? (
+                  <a
+                    class="link"
+                    href={href}
+                    aria-label={`${nameOf(id)} ${version}`}
+                  >
+                    {version}
+                  </a>
+                ) : (
+                  version
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</dialog>
+
+<style>
+  :global(html:has(#sources:modal)) {
+    overflow: hidden;
+  }
+</style>

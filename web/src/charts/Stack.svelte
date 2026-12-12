@@ -46,16 +46,29 @@
     `${((v / of) * 100).toFixed(v / of < 0.1 ? 1 : 0)}%`;
 </script>
 
+{#snippet value(row: StackRow)}
+  <span class="text-xs whitespace-nowrap tabular-nums">
+    {format(total(row))}
+    {#if row.qualifier}
+      <span class="text-[11px] text-muted max-sm:ml-1 sm:block">
+        {row.qualifier}
+      </span>
+    {/if}
+  </span>
+{/snippet}
+
 {#snippet cells(row: StackRow)}
   {@const sum = total(row)}
-  <div class="relative flex h-8 items-center">
+  <div
+    class="relative flex h-6 items-center [--room:0px] sm:h-8 sm:[--room:4.5rem]"
+  >
     <div
-      class="flex h-4 shrink-0 gap-[2px]"
-      style:width={span(share ? 1 : sum / top)}
+      class="flex h-4 shrink-0"
+      style:width={span(share ? 1 : sum / top, "var(--room)")}
     >
       {#each row.pieces as piece (piece.part)}
         <div
-          class="h-full min-w-[2px] transition-opacity"
+          class="h-full transition-opacity"
           style:flex="{piece.value / sum} 1 0"
           style:background={partOf(piece.part).color}
           style:opacity={focus.dims(piece.part) ? DIM : null}
@@ -63,13 +76,11 @@
         ></div>
       {/each}
     </div>
-    <span class="pl-2 text-xs whitespace-nowrap tabular-nums">
-      {format(sum)}
-    </span>
+    <span class="hidden pl-2 sm:inline">{@render value(row)}</span>
     {#if mark}
       <i
         class="pointer-events-none absolute inset-y-0 w-px bg-fg"
-        style:left={span(mark.value / top)}
+        style:left={span(mark.value / top, "var(--room)")}
       ></i>
     {/if}
   </div>
@@ -79,7 +90,7 @@
   {@const sum = total(row)}
   <div class="mb-1 flex justify-between gap-4 font-medium">
     <span>{nameOf(row.id)}</span>
-    <span class="tabular-nums">{format(sum)}</span>
+    {@render value(row)}
   </div>
   {#each row.details ?? [] as { label, value } (label)}
     <div class="flex justify-between gap-4">
@@ -100,7 +111,8 @@
         {part.label}
       </span>
       <span class="tabular-nums">
-        {format(piece.value)} · {percent(piece.value, sum)}
+        {format(piece.value)}{#if !row.qualifier}
+          · {percent(piece.value, sum)}{/if}
       </span>
     </div>
     {#if hovered === piece.part && piece.items}
@@ -124,9 +136,10 @@
 <Rows
   rows={drawn}
   label={(row) =>
-    `${nameOf(row.id)}: ${format(total(row))}, ${row.pieces
+    `${nameOf(row.id)}: ${format(total(row))}${row.qualifier ? ` ${row.qualifier}` : ""}, ${row.pieces
       .map((p) => `${partOf(p.part).label} ${format(p.value)}`)
       .join(", ")}`}
   {cells}
+  end={value}
   {tip}
 />

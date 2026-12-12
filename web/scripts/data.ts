@@ -5,7 +5,8 @@
 //
 //   data/codebase/<id>.json  one file per harness, from codebase/collect.py
 //   data/suite/<id>.json    one export per run of harness-suite
-//   data/bench/<id>/        one run of harness-resource-bench
+//   data/bench/<id>/        one full workload run
+//   data/bench-quick/<id>/  one launch and installation run
 //
 // RUN_SUITE and RUN_BENCH pick a run, the newest by default.
 //
@@ -14,6 +15,7 @@
 // as for a build, it is an error.
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { loadRegistry, loadReviews, requireHarnesses } from "./harnesses";
+import { quickResults, validateQuick } from "./quick";
 
 // The format of the codebase data that src/codebase/data.ts reads: FORMAT in
 // codebase/data.py.
@@ -45,24 +47,11 @@ files.set(
  * apart. */
 const home: Record<
   string,
-  { date: string; checks?: number; agents: Record<string, number[]> }
+  { date: string; checks?: number; agents: Record<string, (number | null)[]> }
 > = {};
 
-// Codebase: data/codebase/<id>.json splits into overview.json, which the first
-// page needs and which ships in the main chunk, and details.json, which the
-// site loads after.
+// Pass only the time series and latest language counts to the page build.
 async function codebase() {
-  const OVERVIEW = [
-    "id",
-    "name",
-    "repo",
-    "branch",
-    "tip",
-    "date",
-    "commits",
-    "daily",
-    "weekly",
-  ];
   const ids = (await readdir(`${root}codebase/harnesses`))
     .filter((name) => name.endsWith(".toml"))
     .map((name) => name.slice(0, -5))
@@ -77,17 +66,27 @@ async function codebase() {
     );
   const stale: string[] = [];
   const overview = [];
-  const details: Json = {};
   for (const id of ids) {
     const harness: Json = await Bun.file(`${data}codebase/${id}.json`).json();
     if (String(harness.version).split("/")[0] !== String(FORMAT))
       stale.push(`${id} (${harness.version})`);
-    overview.push(Object.fromEntries(OVERVIEW.map((k) => [k, harness[k]])));
-    details[id] = Object.fromEntries(
-      Object.entries(harness).filter(
-        ([k]) => k !== "version" && !OVERVIEW.includes(k),
-      ),
+    const languages = Object.entries(
+      harness.languages.lines as Record<string, number[]>,
     );
+    const { repo, tip, date, daily, weekly } = harness;
+    const { day, total, source, tests, comments } = daily;
+    overview.push({
+      id,
+      repo,
+      tip,
+      date,
+      daily: { day, total, source, tests, comments },
+      weekly,
+      languages: languages.map(([name, values]) => ({
+        name,
+        lines: values.at(-1),
+      })),
+    });
   }
   if (stale.length)
     throw new Error(
@@ -101,7 +100,6 @@ async function codebase() {
       .at(-1)!,
     agents: {},
   };
-  files.set("codebase/details.json", details);
 }
 
 // Suite: the export of a run.
@@ -161,17 +159,28 @@ async function bench() {
     const file = Bun.file(`${data}bench/${run}/${name}`);
     if (!(await file.exists()))
       throw new Error(`No ${name} in ${data}bench/${run}`);
-    const json = trim(await file.json());
+    const raw = await file.json();
+    if (name === "summary.json" && !raw.complete)
+      throw new Error(`Incomplete full benchmark: ${run}`);
+    if (
+      name === "manifest.json" &&
+      (raw.config.smoke ||
+        raw.config.subset ||
+        (raw.config.profile && raw.config.profile !== "full") ||
+        Object.values(raw.config.tiers ?? {}).some((tier) => tier !== "full"))
+    )
+      throw new Error(`Expected a full benchmark: ${run}`);
+    const json = trim(raw);
     if (name === "manifest.json") date = json.started_utc.slice(0, 10);
     files.set(`bench/${name}`, json);
   }
   files.set("bench/run.json", { id: run, date });
   home.bench = { date, agents: {} };
 
-  // Keep partial measurements separate from the full run and its archive.
-  let partial = null;
+  // Archived workloads never inherit launch results from a later date.
+  let quick = null;
   if (!process.env.RUN_BENCH) {
-    const dir = `${data}bench-partial/`;
+    const dir = `${data}bench-quick/`;
     const ids = (
       await readdir(dir, { withFileTypes: true }).catch((error) => {
         if (error.code !== "ENOENT") throw error;
@@ -189,25 +198,34 @@ async function bench() {
         continue;
       const manifest = await manifestFile.json();
       const summary = await summaryFile.json();
-      const tiers = Object.values(manifest.config.tiers ?? {});
       if (
         !summary.planned ||
+        summary.planned !== manifest.config.plan.length ||
         summary.finished !== summary.planned ||
+        !manifest.commit ||
         manifest.config.smoke ||
-        tiers.length !== Object.keys(manifest.config.versions).length ||
-        !tiers.length ||
-        tiers.some((tier) => tier !== "partial")
+        manifest.config.subset !== false ||
+        manifest.config.profile !== "quick"
       )
         continue;
-      partial = {
+      requireHarnesses(
+        registry.ids,
+        Object.keys(manifest.config.versions),
+        "Quick benchmark",
+      );
+      validateQuick(manifest.config);
+      quick = {
         id,
         manifest: TRIM["manifest.json"](manifest),
-        summary: TRIM["summary.json"](summary),
+        summary: {
+          ...TRIM["summary.json"](summary),
+          ...quickResults(manifest.config.plan, summary.runs, summary.groups),
+        },
       };
       break;
     }
   }
-  files.set("bench/partial.json", partial);
+  files.set("bench/quick.json", quick);
 }
 
 /** The paths in src/data below `dir`. */
@@ -290,19 +308,21 @@ for (const [path, json] of files) await write(path, json);
     home.suite!.agents[agent] = [count.fail, count.gap];
   }
   const bench = await import("../src/bench/data");
-  const { measures } = await import("../src/bench/measures");
-  const [startup, memory] = measures(bench.RUN)[0]!.measures;
-  for (const agent of bench.agentsOf(bench.RUN.manifest)) {
-    const values = [startup!, memory!].map((m) => m.stat(agent)?.median);
-    if (values.every((v) => v !== undefined))
-      home.bench!.agents[agent] = values as number[];
+  const launches = bench.QUICK ?? bench.RUN;
+  const { startup, cold } = bench.launchData(bench.RUN, bench.QUICK);
+  home.bench!.date = launches.manifest.started_utc.slice(0, 10);
+  for (const agent of bench.agentsOf(launches.manifest)) {
+    const seconds = startup.get(agent)?.metrics.input_ready_seconds?.median;
+    const bytes = cold.get(agent)?.metrics.pss_bytes?.median;
+    if (seconds !== undefined || bytes !== undefined)
+      home.bench!.agents[agent] = [seconds ?? null, bytes ?? null];
   }
-  const { harnesses } = await import("../src/codebase/data");
-  const { recentCommits } = await import("../src/codebase/model");
+  const { harnesses, period } = await import("../src/codebase/data");
+  const { recentActivity } = await import("../src/codebase/model");
   for (const h of harnesses)
     home.codebase!.agents[h.id] = [
-      h.daily.at(-1)?.total ?? 0,
-      recentCommits(h),
+      h.daily.at(-1)?.total ?? null,
+      recentActivity(h, period)?.commits ?? null,
     ];
 }
 await write("home.json", home);

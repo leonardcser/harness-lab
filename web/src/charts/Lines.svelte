@@ -1,12 +1,11 @@
 <script lang="ts" module>
   /** A point of a line. `lo` and `hi` bound a band around it, such as the
-   * range of several runs. `raw` is the value before smoothing. */
+   * range of several runs. */
   export interface Point {
     x: number;
     y: number | null;
     lo?: number;
     hi?: number;
-    raw?: number | null;
   }
   /** A line for one harness. */
   export interface Series {
@@ -41,11 +40,9 @@
     x: kind = "linear",
     xFormat = String,
     xLabel = "",
-    tipFormat,
     xTicks,
     unit = 1,
-    smoothed = false,
-    latest = true,
+    stepped = false,
     height = 240,
   }: {
     series: Series[];
@@ -56,18 +53,13 @@
     xFormat?: (v: number) => string;
     /** The name of the x axis, under it. */
     xLabel?: string;
-    /** The x in the tooltip, if not as on the axis. */
-    tipFormat?: (v: number) => string;
     /** Candidate x ticks, thinned to fit, or "points" for the x of the
      * points. Time axes pick their own, and a log axis takes the points. */
     xTicks?: number[] | "points";
     /** y ticks fall on round multiples of this, such as 2**20 for MiB. */
     unit?: number;
-    /** The points hold a raw value under the smoothed one. */
-    smoothed?: boolean;
-    /** Label each line with its last value, which is false when the last x
-     * has no special meaning, as in a distribution. */
-    latest?: boolean;
+    /** A snapshot holds its value until the next recorded change. */
+    stepped?: boolean;
     height?: number;
   } = $props();
 
@@ -149,7 +141,9 @@
         open = false;
         continue;
       }
-      d += `${open ? "L" : "M"}${x(p.x).toFixed(1)},${at(p.y).toFixed(1)}`;
+      const px = x(p.x).toFixed(1);
+      const py = at(p.y).toFixed(1);
+      d += open && stepped ? `H${px}V${py}` : `${open ? "L" : "M"}${px},${py}`;
       open = true;
     }
     return d;
@@ -177,13 +171,14 @@
       height - bottom,
     ),
   );
-  const rightLabels = $derived(latest && labelY.length > 0);
-  const summary = $derived(
-    latest
-      ? drawn
-          .map((s, i) => `${nameOf(s.id)} ${yFormat(ends[i]!.y!)}`)
-          .join(", ")
-      : undefined,
+  const labels = $derived(
+    drawn.map((s, i) => `${nameOf(s.id)} ${yFormat(ends[i]!.y!)}`),
+  );
+  // A right-edge label should point to the actual end of its line.
+  const rightLabels = $derived(
+    labelY.length > 0 &&
+      ends.every((p) => p.x === domain[1]) &&
+      labels.every((label) => LABEL_X + labelWidth(label) <= END),
   );
 
   /** The x of the points nearest to pixel `px`. */
@@ -197,17 +192,15 @@
     return drawn
       .flatMap((s) => {
         if (t < s.points[0]!.x || t > s.points.at(-1)!.x) return [];
-        const p = s.points.reduce((best, q) =>
-          Math.abs(q.x - t) < Math.abs(best.x - t) ? q : best,
-        );
-        return valid(p) ? [{ id: s.id, p }] : [];
+        const p = s.points.findLast((q) => q.x <= t);
+        return p && valid(p) && (stepped || p.x === t) ? [{ id: s.id, p }] : [];
       })
       .sort((a, b) => b.p.y! - a.p.y!);
   });
   /** Few points each: mark every point. */
   const dots = $derived(drawn.every((s) => s.points.length <= 40));
   const heading = (v: number) =>
-    tipFormat ? tipFormat(v) : xLabel ? `${xLabel} ${xFormat(v)}` : xFormat(v);
+    xLabel ? `${xLabel} ${xFormat(v)}` : xFormat(v);
 </script>
 
 {#snippet swatch(id: string)}
@@ -245,7 +238,7 @@
           width="100%"
           {height}
           role="img"
-          aria-label={summary}
+          aria-label={labels.join(", ")}
           class="block overflow-visible"
           {@attach scrub(
             (p) =>
@@ -396,7 +389,7 @@
           {/if}
           {#each readings as r (r.id)}
             <circle
-              cx={percent(r.p.x)}
+              cx={percent(hover!)}
               cy={at(r.p.y!)}
               r="4"
               fill={colorOf(r.id)}
@@ -408,33 +401,13 @@
       </div>
       {#if hover !== null && readings.length}
         <Tip x={left + (x(hover) / SPAN) * plotWidth} y={TOP}>
-          <div
-            class={[
-              "mb-1 grid gap-x-4 text-muted",
-              smoothed ? "grid-cols-[1fr_auto_auto]" : "grid-cols-[1fr_auto]",
-            ]}
-          >
-            <span>{heading(hover)}</span>
-            {#if smoothed}<span class="text-right">mean</span><span
-                class="text-right"
-              >
-                raw
-              </span>{/if}
-          </div>
+          <div class="mb-1 text-muted">{heading(hover)}</div>
           {#each readings as r (r.id)}
-            <div
-              class={[
-                "grid items-center gap-x-4",
-                smoothed ? "grid-cols-[1fr_auto_auto]" : "grid-cols-[1fr_auto]",
-              ]}
-            >
+            <div class="flex items-center justify-between gap-4">
               <span class="flex items-center gap-1.5">
                 {@render swatch(r.id)}{nameOf(r.id)}
               </span>
-              <span class="text-right">{yFormat(r.p.y!)}</span>
-              {#if smoothed}<span class="text-right text-muted">
-                  {r.p.raw == null ? "" : yFormat(r.p.raw)}
-                </span>{/if}
+              <span>{yFormat(r.p.y!)}</span>
             </div>
           {/each}
         </Tip>
@@ -455,9 +428,7 @@
       >
         {@render swatch(s.id)}
         <Logo id={s.id} size={12} />
-        {#if latest}<span class="ml-auto text-muted">
-            {yFormat(ends[i]!.y!)}
-          </span>{/if}
+        <span class="ml-auto text-muted">{yFormat(ends[i]!.y!)}</span>
       </li>
     {/each}
   </ul>

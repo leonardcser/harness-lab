@@ -10,7 +10,7 @@
 import { onMount } from "svelte";
 import { REVIEWED_IDS } from "../harnesses/reviews";
 import home from "../data/home.json";
-import { agentsOf, COMPARISON } from "../bench/data";
+import { RESOURCE_IDS, RUN } from "../bench/data";
 import { IDS, ordered } from "./harnesses";
 import type { StudyId } from "./route";
 
@@ -21,9 +21,8 @@ type Preferences = Record<string, boolean>;
 type Options = { ids: string[]; defaults: string[] };
 const codebaseIds = ordered(Object.keys(home.codebase.agents));
 const suiteIds = ordered(Object.keys(home.suite.agents));
-const resourceIds = agentsOf(COMPARISON.manifest);
 export const comparedIds = ordered(
-  new Set([...REVIEWED_IDS, ...codebaseIds, ...suiteIds, ...resourceIds]),
+  new Set([...REVIEWED_IDS, ...codebaseIds, ...suiteIds, ...RESOURCE_IDS]),
 );
 const defaultCodebase = new Set([
   "codex",
@@ -41,7 +40,12 @@ export const filters: Record<FilterScope, Options> = {
     defaults: REVIEWED_IDS.filter((id) => !defaultHarnesses.has(id)),
   },
   suite: { ids: suiteIds, defaults: [] },
-  bench: { ids: resourceIds, defaults: [] },
+  bench: {
+    ids: RESOURCE_IDS,
+    defaults: RESOURCE_IDS.filter(
+      (id) => !(id in RUN.manifest.config.versions),
+    ),
+  },
   codebase: {
     ids: codebaseIds,
     defaults: codebaseIds.filter((id) => !defaultCodebase.has(id)),

@@ -14,7 +14,7 @@
   </h1>
   <p class="mt-4 leading-relaxed text-muted">
     A script reads the Git repository of each open-source harness and counts its
-    nonblank lines at every commit. It does not run the code, and it does not
+    nonblank lines along its first-parent history. It does not run the code or
     measure test coverage. The rules use file paths and file contents only, with
     no list per harness, so new code is classed the same way as old code.
     <a class="link" href={CODE}>See the script</a>.
@@ -22,29 +22,28 @@
 </div>
 
 <div class="mt-10 text-sm leading-relaxed">
-  <Section title="What is counted" description="Every commit, every file.">
+  <Section
+    title="What is counted"
+    description="The whole repository, not just the CLI."
+  >
     <ul class="list-disc space-y-2 pl-5 text-muted">
       <li>
-        Every commit of the main branch, from the first one to today. A merged
-        branch counts as one commit.
+        We follow the first parent of each commit on the tracked branch up to
+        the recorded revision. A merge counts as one commit.
       </li>
       <li>
-        <span class="text-fg">Lines</span> is every nonblank line of every text
-        file. <span class="text-fg">Source</span> and
-        <span class="text-fg">Tests</span> are code only.
+        <span class="text-fg">Codebase size</span> counts source and test code,
+        excluding comments. In the growth chart,
+        <span class="text-fg">All files</span> includes every nonblank line in every
+        text file.
       </li>
       <li>
         <span class="text-fg">Changes</span> count code only, and not a file that
         a commit moves without editing it.
       </li>
       <li>
-        <span class="text-fg">Per week</span> is the mean number of commits per
-        week over the last 12 weeks. <span class="text-fg">Age</span> is the days
-        since the first commit.
-      </li>
-      <li>
-        A file <span class="text-fg">over 1k lines</span> has more than 1,000 nonblank
-        lines.
+        <span class="text-fg">Languages</span> include source, tests and comments
+        in code files. We group smaller languages under Other.
       </li>
     </ul>
   </Section>
@@ -105,21 +104,36 @@
   </Section>
 
   <Section
-    title="Line age"
-    description="How long ago the lines that remain were last changed."
+    title="Growth and activity"
+    description="Which dates the charts use."
   >
-    <p class="text-muted">
-      <code class={code}>git blame</code> runs on the last commit before each month
-      starts, and on the newest commit. Each line gets the age of the commit that
-      last changed it: under 7 days, 7 to 29, 30 to 89, 90 to 364, or a year and more.
-    </p>
+    <ul class="list-disc space-y-2 pl-5 text-muted">
+      <li>
+        Growth uses the last snapshot of each active day, based on UTC committer
+        dates. If a commit is dated earlier than its parent, we keep the later
+        date. Project age starts at the first commit, including any history
+        inherited from a fork.
+      </li>
+      <li>
+        Activity uses the same 12 full weeks for every repository, ending before
+        the week of the newest recorded tip. Weeks start on Monday in UTC, using
+        author dates. Inactive weeks count as zero. We omit repositories whose
+        history does not span the window.
+      </li>
+      <li>
+        Editing a line can count as both a deletion and an addition. A large
+        migration or a different merge policy can change the totals without
+        changing how much useful work was done.
+      </li>
+    </ul>
   </Section>
 
   <Section title="How it runs" description="Every Monday, on GitHub.">
     <ul class="list-disc space-y-2 pl-5 text-muted">
       <li>
         A GitHub workflow runs every Monday at 03:00 UTC, one job per harness.
-        It reads only the commits that are new since the last run.
+        It walks the full history and reuses cached line counts for unchanged
+        files.
       </li>
       <li>
         New data replaces the old only if it passes checks. For example, the

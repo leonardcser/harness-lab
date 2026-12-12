@@ -15,7 +15,7 @@
       { label: "Gaps", format: count },
     ],
     bench: [
-      { label: "Startup", format: seconds },
+      { label: "TUI startup", format: seconds },
       { label: "Memory", format: bytes },
     ],
     codebase: [
@@ -25,8 +25,8 @@
   };
 
   const harnesses = comparedIds;
-  const values = (study: StudyId, harness: string): number[] | undefined =>
-    (home[study].agents as Record<string, number[]>)[harness];
+  const values = (study: StudyId, harness: string) =>
+    (home[study].agents as Record<string, (number | null)[]>)[harness];
 
   type Direction = "ascending" | "descending";
   type SortGroup = StudyId | "stars";
@@ -57,8 +57,8 @@
     return harnesses.toSorted((a, b) => {
       const left = study === "stars" ? starsOf(a) : values(study, a)?.[index];
       const right = study === "stars" ? starsOf(b) : values(study, b)?.[index];
-      if (left === undefined) return right === undefined ? 0 : 1;
-      if (right === undefined) return -1;
+      if (left == null) return right == null ? 0 : 1;
+      if (right == null) return -1;
       return direction === "ascending" ? left - right : right - left;
     });
   });
@@ -138,10 +138,10 @@
             <Logo id={harness} repository showArrow />
           </td>
           <td
-            class={["py-2.5 text-right", stars === undefined && "text-faint"]}
-            title={stars === undefined ? undefined : count(stars)}
+            class={["py-2.5 text-right", stars == null && "text-faint"]}
+            title={stars == null ? undefined : count(stars)}
           >
-            {stars === undefined ? "-" : compact(stars)}
+            {stars == null ? "-" : compact(stars)}
           </td>
           {#each STUDIES as study (study.id)}
             {@const row = values(study.id, harness)}
@@ -151,11 +151,11 @@
                 class={[
                   "py-2.5 text-right",
                   i === 0 && "pl-6",
-                  value === undefined && "text-faint",
+                  value == null && "text-faint",
                   study.id === "suite" && i === 0 && value && "text-remove",
                 ]}
               >
-                {value === undefined ? "-" : column.format(value)}
+                {value == null ? "-" : column.format(value)}
               </td>
             {/each}
           {/each}
@@ -165,10 +165,11 @@
   </table>
 </div>
 <p class="mt-4 text-xs leading-relaxed text-faint">
-  Startup and memory are medians at launch. Fails and gaps count the test
-  variants that a harness fails or meets only in part. Lower is better for these
-  four metrics. The codebase study shows lines of code and average weekly
-  commits over the last 12 weeks for each open-source harness.
+  Startup and memory are medians from the launch measurements. Fails and gaps
+  count the test variants that a harness fails or meets only in part. Lower is
+  better for these four metrics. The codebase study shows lines of code and
+  average weekly commits over the same 12 full weeks for each open-source
+  harness.
 </p>
 <p class="mt-2 text-xs text-faint">
   GitHub stars are for the linked repositories as of <time datetime={starsDate}>

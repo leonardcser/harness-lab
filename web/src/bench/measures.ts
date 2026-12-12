@@ -1,14 +1,5 @@
-// The headline measures of a run: the columns of the overview table.
-import {
-  agentsOf,
-  firstRequests,
-  marks,
-  pick,
-  single,
-  taskRate,
-  type Run,
-  type Stat,
-} from "./data";
+// Variation across repeats, for the methodology page.
+import { agentsOf, marks, pick, taskRate, type Run, type Stat } from "./data";
 import type { FormatName } from "./units";
 
 export type Measure = {
@@ -16,17 +7,12 @@ export type Measure = {
   /** The measure in a sentence, such as "startup time". */
   name: string;
   unit: FormatName;
-  /** The smallest difference that counts as a win, in the measure's unit. */
-  floor: number;
   stat: (agent: string) => Stat | undefined;
 };
 
 export type MeasureGroup = { label: string; measures: Measure[] };
 
-const MS = 0.005;
-const MIB = 2 ** 20;
-
-export function measures({ summary, manifest }: Run): MeasureGroup[] {
+export function workloadMeasures({ summary }: Run): MeasureGroup[] {
   const metric = (
     question: string,
     frontend: string,
@@ -40,8 +26,6 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
     };
   };
   const rate = taskRate(summary);
-  const firstLaunch = metric("startup", "tui", 0, () => "first_launch_bytes");
-  const requests = firstRequests(summary);
   const lastIdle =
     marks(
       summary.groups.filter((g) => g.question === "idle"),
@@ -49,65 +33,37 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
     ).at(-1) ?? 0;
   return [
     {
-      label: "Start",
-      measures: [
-        {
-          label: "TUI startup",
-          name: "TUI startup time",
-          unit: "seconds",
-          floor: MS,
-          stat: metric("startup", "tui", 0, () => "input_ready_seconds"),
-        },
-        {
-          label: "Headless start",
-          name: "headless time to first request",
-          unit: "seconds",
-          floor: MS,
-          stat: (agent) => requests.get(agent)?.metrics.first_request_seconds,
-        },
-        {
-          label: "Memory",
-          name: "memory at start",
-          unit: "bytes",
-          floor: MIB,
-          stat: metric("start-memory", "headless", 0, () => "pss_bytes"),
-        },
-        {
-          label: "Install",
-          name: "install size",
-          unit: "bytes",
-          floor: MIB,
-          stat: (a) => {
-            const value = manifest.config.images.agents[a]?.install_bytes;
-            const first = firstLaunch(a)?.median ?? 0;
-            return value === undefined ? undefined : single(value + first);
-          },
-        },
-      ],
-    },
-    {
       label: "Coding task",
       measures: [
         {
           label: "CPU, TUI",
           name: "CPU in the TUI",
           unit: "seconds",
-          floor: MS,
           stat: metric("task", "tui", rate, () => "cpu_seconds"),
         },
         {
           label: "CPU, headless",
           name: "headless CPU",
           unit: "seconds",
-          floor: MS,
           stat: metric("task", "headless", rate, () => "cpu_seconds"),
         },
         {
           label: "Terminal",
           name: "terminal CPU",
           unit: "seconds",
-          floor: MS,
           stat: metric("task", "tui", rate, () => "terminal_cpu_seconds"),
+        },
+        {
+          label: "Peak, headless",
+          name: "peak container memory, headless",
+          unit: "bytes",
+          stat: metric("task", "headless", rate, () => "peak_memory_bytes"),
+        },
+        {
+          label: "Peak, TUI",
+          name: "peak container memory, TUI",
+          unit: "bytes",
+          stat: metric("task", "tui", rate, () => "peak_memory_bytes"),
         },
       ],
     },
@@ -118,7 +74,6 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
           label: "Memory",
           name: "memory in a long session",
           unit: "bytes",
-          floor: MIB,
           stat: metric(
             "long-session",
             "tui",
@@ -130,7 +85,6 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
           label: "Disk",
           name: "session data on disk",
           unit: "bytes",
-          floor: MIB,
           stat: metric(
             "long-session",
             "tui",
@@ -147,7 +101,6 @@ export function measures({ summary, manifest }: Run): MeasureGroup[] {
           label: "CPU",
           name: "CPU when idle",
           unit: "seconds",
-          floor: MS,
           stat: metric(
             "idle",
             "tui",
@@ -175,7 +128,7 @@ export type Noise = {
 
 /** The spread of each measure with more than one run. */
 export function noise(run: Run): Noise[] {
-  return measures(run)
+  return workloadMeasures(run)
     .flatMap((g) => g.measures)
     .flatMap((measure) => {
       const spreads = agentsOf(run.manifest)
@@ -196,9 +149,9 @@ export function noise(run: Run): Noise[] {
 
 /** The fewest and the most runs behind a result. */
 export function repeats({ summary }: Run): { fewest: number; most: number } {
-  const counts = summary.groups.flatMap((g) =>
-    Object.values(g.metrics).map((s) => s.n),
-  );
+  const counts = summary.groups
+    .filter((g) => g.question === "task")
+    .map((g) => g.metrics.cpu_seconds!.n);
   return { fewest: Math.min(...counts), most: Math.max(...counts) };
 }
 
@@ -206,25 +159,3 @@ export function repeats({ summary }: Run): { fewest: number; most: number } {
  * in any case of the run. */
 export const steal = ({ summary }: Run): number =>
   Math.max(0, ...summary.groups.map((g) => g.metrics.steal_seconds?.max ?? 0));
-
-export type Column = Omit<Measure, "stat"> & {
-  /** The result of each agent that has one. */
-  stats: Record<string, Stat>;
-};
-
-/** The measures with their results as plain data, for the overview table. */
-export function overview(run: Run): { label: string; measures: Column[] }[] {
-  const agents = agentsOf(run.manifest);
-  return measures(run).map((group) => ({
-    label: group.label,
-    measures: group.measures.map(({ stat, ...rest }) => ({
-      ...rest,
-      stats: Object.fromEntries(
-        agents.flatMap((a) => {
-          const s = stat(a);
-          return s ? [[a, s]] : [];
-        }),
-      ),
-    })),
-  }));
-}

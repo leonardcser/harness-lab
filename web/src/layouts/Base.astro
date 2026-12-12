@@ -178,7 +178,7 @@ const early = `(() => {
       <defs set:html={sprite()} />
     </svg>
     <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-      <div class="mx-auto flex h-14 max-w-6xl items-center gap-5 px-4 sm:px-6">
+      <div class="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-5 sm:px-6">
         <a
           href={href(null)}
           class="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap"
@@ -288,7 +288,7 @@ const early = `(() => {
     </header>
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-24">
-      {(!page || (study === "codebase" && page !== "methodology")) && (
+      {!page && (
         <p
           class="mb-6 hidden text-sm text-muted [html[data-empty-selection]_&]:block"
           role="status"

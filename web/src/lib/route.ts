@@ -30,10 +30,6 @@ export const STUDIES = [
     question: "How do they grow?",
     pages: [
       ["", "Results"],
-      ["size", "Size"],
-      ["activity", "Activity"],
-      ["structure", "Structure"],
-      ["history", "History"],
       ["methodology", "Method"],
     ],
   },

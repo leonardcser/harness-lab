@@ -11,6 +11,12 @@ export default defineConfig({
   site: origin,
   base: pathname,
   trailingSlash: "always",
+  redirects: {
+    "/codebase/size/": `${pathname}/codebase/#size`,
+    "/codebase/structure/": `${pathname}/codebase/#languages`,
+    "/codebase/history/": `${pathname}/codebase/#growth`,
+    "/codebase/activity/": `${pathname}/codebase/#activity`,
+  },
   build: { format: "directory" },
   integrations: [svelte()],
   vite: { plugins: [tailwindcss()] },

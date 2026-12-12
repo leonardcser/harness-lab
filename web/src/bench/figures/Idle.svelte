@@ -24,5 +24,9 @@
 </script>
 
 <Figure {title} {note} {more}>
-  <Beats rows={rows.filter((r) => filter.shown(r.id))} {timers} />
+  {#if rows.some((r) => filter.shown(r.id))}
+    <Beats rows={rows.filter((r) => filter.shown(r.id))} {timers} />
+  {:else}
+    <p class="text-sm text-muted">No measurements for this selection.</p>
+  {/if}
 </Figure>

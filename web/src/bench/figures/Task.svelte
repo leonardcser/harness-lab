@@ -23,12 +23,16 @@
 </script>
 
 <Figure {title} {note}>
-  <Columns
-    rows={sorted.filter((r) => filter.shown(r.id))}
-    parts={TASK_PARTS}
-    format={seconds}
-    {by}
-    onsort={(part) => (by = part)}
-  />
+  {#if sorted.some((r) => filter.shown(r.id))}
+    <Columns
+      rows={sorted.filter((r) => filter.shown(r.id))}
+      parts={TASK_PARTS}
+      format={seconds}
+      {by}
+      onsort={(part) => (by = part)}
+    />
+  {:else}
+    <p class="text-sm text-muted">No measurements for this selection.</p>
+  {/if}
   {#snippet more()}<Why {topic} rows={sorted} />{/snippet}
 </Figure>

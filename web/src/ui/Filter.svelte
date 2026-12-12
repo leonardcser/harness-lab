@@ -24,7 +24,7 @@
   onkeydown={(e) => e.key === "Escape" && (open = false)}
 />
 
-<div class="relative" bind:this={box}>
+<div class="sm:relative" bind:this={box}>
   <button
     onclick={() => (open = !open)}
     class="flex items-center gap-2 p-2 text-sm text-muted transition-colors hover:text-fg [html[data-hide]_&]:text-fg"
@@ -36,12 +36,12 @@
          island hydrates. -->
     <span class="max-sm:sr-only [html[data-hide]_&]:hidden">All harnesses</span>
     <span
-      class="hidden tabular-nums after:content-(--harness-count) [html[data-hide]_&]:inline"
+      class="hidden whitespace-nowrap tabular-nums after:content-(--harness-count) [html[data-hide]_&]:inline"
     ></span>
   </button>
   {#if open}
     <div
-      class="absolute top-full right-0 z-40 mt-2 flex max-h-[min(24rem,65dvh)] w-56 flex-col border border-line bg-bg text-xs"
+      class="absolute top-14 right-4 z-40 mt-2 flex max-h-[min(24rem,65dvh)] w-56 flex-col border border-line bg-bg text-xs sm:top-full sm:right-0"
       role="group"
       aria-label="Harnesses to show"
     >

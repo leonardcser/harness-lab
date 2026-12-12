@@ -3,6 +3,7 @@
   import {
     CLOCK_GHZ,
     PROFILE as profile,
+    QUICK,
     RUN as run,
     type Profile,
   } from "./data";
@@ -29,19 +30,23 @@
     ],
     [
       "Headless time to first request",
-      "Time from launch until the first request to the model.",
+      "Time from launch until the first request reaches the local model. Quick runs pair a cold launch after file cache eviction with a warm launch of the same harness. Both use the same short prompt and fresh configured home folders. Neither waits for a model reply.",
     ],
     [
       "Memory at start",
       "Memory once the agent settles after its first request, with a cold file cache.",
     ],
     [
-      "Install size",
-      "Disk space that the official installer adds to the image, plus what the first launch writes into the home folder.",
+      "Disk use",
+      "Installed size includes dependencies added to /root, /usr, /opt, /etc and /var/lib/dpkg above the base image. The second segment shows median growth in the configured home folder after the first TUI launch and exit. Without a complete TUI measurement, only installed size is shown.",
     ],
     [
       "Coding task",
       "CPU time for one task with 24 tool calls, with and without the TUI. The model streams at 30 to 1,000 tokens per second.",
+    ],
+    [
+      "Peak container memory",
+      "We compare headless and TUI runs of the same coding task at the same streaming speed. The difference is the TUI median minus the headless median, not the memory of the interface alone.",
     ],
     [
       "Long session",
@@ -75,15 +80,15 @@
     ],
     [
       "Same start",
-      "Each agent comes from its official installer, at a fixed version, with its defaults. Only telemetry, error reports and updates are off. The TUI starts as a user starts it each day: the bare command, with the settings in the agent's config. Headless starts as automation starts it, with the settings as flags. Each case starts a new container, in a home folder that a first launch used, as on a user's machine. Measurement starts when the agent's CPU settles after its first request, so startup work does not count twice. One practice task per agent does not count.",
+      "Each case starts a fixed version in a new container. TUI startup measures a first and a later launch. Each quick headless launch has a fresh home. Coding workloads use a home prepared by a first TUI launch.",
     ],
     [
       "Same work",
-      `A fixed seed generates the work. Every case runs ${RUNS} times, and each repeat shuffles the order of the agents.`,
+      `A fixed seed generates the work. Launches repeat 10 times and coding tasks ${RUNS} times. Each repeat shuffles the order of the agents.`,
     ],
     [
       "Checked work",
-      "The scripted model checks every tool result, so an agent cannot skip work. Any failure stops the run, and the site shows only complete runs of all agents.",
+      "The full run checks every tool result and stops on failure. Quick runs continue with independent measurements. A startup result needs every planned repeat to succeed. Missing results do not imply a feature is unsupported.",
     ],
   ];
   // The cores of the host, in two groups that each have their own L3 cache.
@@ -124,8 +129,8 @@
 <div class="max-w-3xl">
   <h1 class="text-3xl font-semibold tracking-tight">How the bench works</h1>
   <p class="mt-4 leading-relaxed text-muted">
-    A scripted model gives every harness the same work. The benchmark measures
-    resource use, not the quality of the answers.
+    Quick runs measure launch costs and install size. Full runs measure a fixed
+    coding workload separately. Neither run grades the answers.
   </p>
 </div>
 
@@ -157,8 +162,11 @@
     <p class="mt-6 max-w-2xl text-sm leading-relaxed">
       The model is a small local server that replies like a real provider, with
       one tool call per reply. From outside the container, the host reads its
-      CPU time and memory every 100 ms. Memory is PSS, which counts memory that
-      processes share only once.
+      CPU time and memory every 100 ms. At checkpoints we measure PSS, which
+      divides shared pages among the processes using them. For the task peak we
+      read the kernel's <code>memory.peak</code> counter, which includes startup and
+      file cache charged to the container. Pages already charged elsewhere may not
+      count, so this peak can be lower than a PSS reading.
     </p>
   </Section>
 
@@ -234,7 +242,7 @@
 
   <Section
     title="Noise"
-    description="How much the runs of one case differ, in the run on this site."
+    description="How much the repeats of a coding workload differ."
   >
     <p class="max-w-2xl text-sm leading-relaxed">
       Spread is the range of the runs, as a share of their median. CPU time of
@@ -282,10 +290,9 @@
       </tbody>
     </table>
     <p class="mt-4 max-w-2xl text-xs leading-relaxed text-muted">
-      Typical is the median over the agents. A lead in the results needs all
-      runs of an agent to beat all runs of the next agent, by 10%. With 3 runs
-      each, all-beat-all alone is the strongest result that a one-sided
-      Mann-Whitney test can give (p = 0.05).
+      Typical is the median over the full run's agents. The range describes
+      variation across repeats, not a confidence interval. Small differences
+      between medians may just be noise.
     </p>
   </Section>
 
@@ -317,9 +324,8 @@
     <p class="max-w-2xl text-sm leading-relaxed">
       The causes come from separate runs with profilers, never the timed runs:
       perf for CPU time, strace for timers, and the files that the agent saves.
-      Each cause links the code in the agent's source, at the version in the
-      benchmark. Claude Code is closed source, so its causes come from traces
-      only.
+      We only show explanations reviewed for the measured workload run. For
+      closed-source harnesses the evidence comes from traces only.
       <a href="{CODE}/RELEASE.md#recipes" class="link">RELEASE.md</a> tells how to
       find each cause again.
     </p>
@@ -351,8 +357,14 @@
 </div>
 
 <p class="border-t border-line pt-6 text-xs leading-relaxed text-muted">
+  {#if QUICK?.manifest.commit}
+    Startup and installation were measured at
+    <a href="{REPO}/tree/{QUICK.manifest.commit}/bench" class="font-mono link">
+      {QUICK.manifest.commit.slice(0, 7)}
+    </a>.
+  {/if}
   {#if run.manifest.commit}
-    This run was measured with the code at
+    The coding workload was measured at
     <a href="{REPO}/tree/{run.manifest.commit}/bench" class="font-mono link">
       {run.manifest.commit.slice(0, 7)}
     </a>.

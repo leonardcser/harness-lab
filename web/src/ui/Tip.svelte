@@ -2,8 +2,8 @@
   import type { Snippet } from "svelte";
 
   // A tooltip at pixel `x`, `y` of its positioned parent. It sits right of the
-  // point, or left of it when that does not fit, and never leaves the parent.
-  // A tooltip `above` the point clears the finger that points at it.
+  // point, or left of it when that does not fit. On touch it can extend
+  // above or below the chart to clear the finger.
   let {
     x,
     y,
@@ -20,8 +20,11 @@
   });
   const top = $derived.by(() => {
     const box = tip?.offsetParent?.clientHeight ?? 0;
-    const at = above ? y - 32 - height : y + 12;
-    return Math.max(0, Math.min(at, box - height));
+    if (above) {
+      // Near the first row, clamping to the top would put the tip under the finger.
+      return y < height + 32 && y < box / 2 ? y + 32 : y - 32 - height;
+    }
+    return Math.max(0, Math.min(y + 12, box - height));
   });
 </script>
 

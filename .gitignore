@@ -3,6 +3,8 @@ __pycache__/
 node_modules/
 # The clones of the harnesses
 .cache/
+# Incomplete benchmark campaigns stay local.
+/data/bench-partial/
 web/dist/
 web/.astro/
 web/.svelte-check/

@@ -4,12 +4,14 @@ import Matrix from "../harnesses/Matrix.svelte";
 import Section from "../ui/Section.svelte";
 import MatrixTips from "../harnesses/MatrixTips.svelte";
 import {
+  REVIEWS,
   REVIEWED_IDS,
   reviewMonth,
   reviewMonthLabel,
 } from "../harnesses/reviews";
 import Base from "../layouts/Base.astro";
 import PageHead from "../ui/PageHead.svelte";
+import Sources from "../ui/Sources.astro";
 ---
 
 <Base directory>
@@ -21,6 +23,17 @@ import PageHead from "../ui/PageHead.svelte";
         Updated at <time datetime={reviewMonth}>{reviewMonthLabel}</time>
       </span>
       <span>{REVIEWED_IDS.length} harnesses</span>
+      <Sources
+        groups={[
+          {
+            label: "Versions reviewed",
+            rows: REVIEWED_IDS.map((id) => {
+              const { month, version, source } = REVIEWS[id];
+              return { id, date: month, version, href: source };
+            }),
+          },
+        ]}
+      />
     </Fragment>
   </PageHead>
 

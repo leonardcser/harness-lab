@@ -3,6 +3,7 @@
 // come back. The data step copies the export from runs/.
 import data from "../data/suite.json";
 import { SITE_PATH } from "../lib/site";
+import { releaseUrl as linkToRelease } from "../lib/harness-links";
 
 /** How strict a check is, written as a rule about the agent. */
 export type Level = "required" | "recommended" | "optional" | "info";
@@ -81,10 +82,7 @@ export const AGENTS = Object.keys(SUITE.harnesses).sort();
 export function releaseUrl(agent: string, version: string): string | undefined {
   const harness = SUITE.harnesses[agent];
   if (!harness?.repo) return undefined;
-  const commit = version.match(/-([0-9a-f]{7,})$/)?.[1];
-  return commit
-    ? `${harness.repo}/commit/${commit}`
-    : `${harness.repo}/releases/tag/${harness.tag_prefix}${version}`;
+  return linkToRelease(agent, version, harness.repo, harness.tag_prefix);
 }
 /** The day the run started, as YYYY-MM-DD. */
 export const RUN_DATE = SUITE.run.started.slice(0, 10);

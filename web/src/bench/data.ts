@@ -2,7 +2,7 @@
 // bundles them, so they are there on the first frame.
 import type { Point, Series } from "../charts/Lines.svelte";
 import manifest from "../data/bench/manifest.json";
-import partial from "../data/bench/partial.json";
+import quick from "../data/bench/quick.json";
 import profile from "../data/bench/profile.json";
 import run from "../data/bench/run.json";
 import summary from "../data/bench/summary.json";
@@ -34,6 +34,8 @@ export type Group = {
 export type Summary = {
   planned: number;
   groups: Group[];
+  /** Agents missing one or more planned repeats. */
+  incomplete?: Record<string, string[]>;
   /** The fixed job before every case, if the run has one, with its 95th
    * percentile: one slow case sets the range. */
   canary?: (Stat & { p95?: number }) | null;
@@ -88,39 +90,31 @@ export const RUN: Run = {
   summary: summary as unknown as Summary,
 };
 export const PROFILE = profile as unknown as Profile;
-export const PARTIAL = partial as unknown as (Run & { id: string }) | null;
+export const QUICK = quick as unknown as (Run & { id: string }) | null;
 
-/** The live comparison adds Partial harnesses without replacing Full results. */
-export const COMPARISON: Run = PARTIAL
-  ? {
-      manifest: {
-        ...RUN.manifest,
-        config: {
-          ...RUN.manifest.config,
-          versions: {
-            ...PARTIAL.manifest.config.versions,
-            ...RUN.manifest.config.versions,
-          },
-          images: {
-            agents: {
-              ...PARTIAL.manifest.config.images.agents,
-              ...RUN.manifest.config.images.agents,
-            },
-          },
-        },
-      },
-      summary: {
-        ...RUN.summary,
-        planned: RUN.summary.planned + PARTIAL.summary.planned,
-        groups: [
-          ...RUN.summary.groups,
-          ...PARTIAL.summary.groups.filter(
-            ({ agent }) => !Object.hasOwn(RUN.manifest.config.versions, agent),
-          ),
-        ],
-      },
-    }
-  : RUN;
+/** Never fill missing quick results with a coding task or another version. */
+export function launchData(run: Run, quick: Run | null) {
+  const source = quick ?? run;
+  const { summary, manifest } = source;
+  const startup = pick(summary, "startup", "tui", 0);
+  const cold = pick(summary, "start-memory", "headless", 0);
+  const warm =
+    !quick && cold.size
+      ? pick(summary, "task", "headless", taskRate(summary))
+      : pick(summary, "start-warm", "headless", 0);
+  const install = Object.entries(manifest.config.images.agents)
+    .map(([id, image]) => ({ id, stat: single(image.install_bytes) }))
+    .sort((a, b) => a.stat.median - b.stat.median);
+  return { startup, cold, warm, install };
+}
+
+/** The filter spans both runs. */
+export const RESOURCE_IDS = [
+  ...new Set([
+    ...agentsOf(RUN.manifest),
+    ...(QUICK ? agentsOf(QUICK.manifest) : []),
+  ]),
+].sort();
 
 export function agentsOf(manifest: Manifest): string[] {
   return Object.keys(manifest.config.versions).sort();
@@ -161,14 +155,6 @@ export function pick(
     if (!current || group.turns > current.turns) picked.set(group.agent, group);
   }
   return picked;
-}
-
-/** Partial records the first request during the cold memory case. */
-export function firstRequests(summary: Summary): Map<string, Group> {
-  return new Map([
-    ...pick(summary, "start-memory", "headless", 0),
-    ...pick(summary, "task", "headless", taskRate(summary)),
-  ]);
 }
 
 export function rows(groups: Map<string, Group>, metric: string): Row[] {

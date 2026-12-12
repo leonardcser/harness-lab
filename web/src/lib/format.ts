@@ -5,25 +5,14 @@ const short = new Intl.NumberFormat("en", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
-const round = new Intl.NumberFormat("en", {
-  notation: "compact",
-  maximumSignificantDigits: 2,
-});
 const tenth = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
 export const count = (n: number) => whole.format(n);
 export const compact = (n: number) => short.format(n);
 export const decimal = (n: number) => tenth.format(n);
-export const share = (n: number) => `${tenth.format(n * 100)}%`;
 export const date = utcFormat("%Y-%m-%d");
 export const month = utcFormat("%b %Y");
 export const days = (n: number) => `${whole.format(n)}d`;
-/** The lower bound of a power-of-two bucket. */
-export const bucket = (k: number) =>
-  k < 0 ? "0" : 2 ** k < 1000 ? whole.format(2 ** k) : round.format(2 ** k);
-export const bucketRange = (k: number) =>
-  k < 0 ? "0" : `${whole.format(2 ** k)}–${whole.format(2 ** (k + 1) - 1)}`;
-export const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 const UNITS = ["B", "KiB", "MiB", "GiB"];
 

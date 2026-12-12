@@ -142,12 +142,14 @@ const CHARTS: Record<StudyId, Chart> = {
   bench: {
     title: "TUI startup, lower is better",
     bars: agents("bench")
+      .filter(([, [startup]]) => startup != null)
       .map(([id, [startup]]) => ({
         id,
         parts: [[startup!, C.accent]] as [number, string][],
         label: seconds(startup!),
       }))
-      .sort((a, b) => a.parts[0]![0] - b.parts[0]![0]),
+      .sort((a, b) => a.parts[0]![0] - b.parts[0]![0])
+      .slice(0, 7),
   },
   suite: {
     title: "Fails in red and gaps in amber, lower is better",

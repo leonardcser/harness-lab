@@ -53,7 +53,9 @@ study.
 ## Add results
 
 - **Resources:** copy `manifest.json`, `summary.json` and `profile.json` of a
-  harness-resource-bench run to `data/bench/ID/`.
+  full workload to `data/bench/ID/` or a quick run to `data/bench-quick/ID/`.
+  The live page selects the profiles independently. Use complete, non-smoke
+  runs from clean measured commits.
 - **Suite:** copy a harness-suite export to `data/suite/ID.json`.
 
 Then run `bun run freeze` in `web/`. It keeps the page of the older run, so its

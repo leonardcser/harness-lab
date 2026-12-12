@@ -1,4 +1,6 @@
 @import "tailwindcss" source("./");
+/* The SVG sprite comes from harnesses/ outside Tailwind's source tree. */
+@source inline("fill-fg fill-bg fill-muted");
 
 /* The fonts, which index.html preloads. Text waits for them rather than
    painting in a fallback and swapping. */
@@ -74,13 +76,7 @@
 
 :root,
 .dark {
-  /* What a harness writes or does once, at its first launch. Stripes of the
-     bar color, so it reads as extra to the bar. */
-  --first-launch: repeating-linear-gradient(
-    135deg,
-    var(--bar) 0 1.5px,
-    transparent 1.5px 4px
-  );
+  --first-launch: color-mix(in srgb, var(--bar) 42%, var(--bg));
 }
 
 .dark {
@@ -139,6 +135,17 @@
 
 @utility link {
   @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
+}
+
+/* Each pair shares four tracks: title, legend and axis, rows, caption. */
+@utility bar-pairs {
+  @apply grid grid-cols-1 gap-x-10 gap-y-12;
+  @variant xl {
+    @apply -mb-12 grid-cols-2 gap-y-0;
+    & figure {
+      @apply row-span-4 mb-12 grid grid-rows-subgrid items-start;
+    }
+  }
 }
 
 html {

@@ -50,26 +50,6 @@ export const META: Record<StudyId, Record<string, Meta>> = {
       description:
         "Track size, languages, tests and commit activity in open-source coding harnesses using their Git history, updated weekly.",
     },
-    size: {
-      title: "Coding harness codebase size",
-      description:
-        "Source lines, test lines, comments and languages over time in the repositories of open-source coding harnesses.",
-    },
-    activity: {
-      title: "Coding harness commit activity",
-      description:
-        "Commits per week, commit types, lines changed and the hour of day of commits in open-source coding harnesses.",
-    },
-    structure: {
-      title: "Coding harness codebase structure",
-      description:
-        "Code by folder, lines per file and files over 1,000 lines in the repositories of open-source coding harnesses.",
-    },
-    history: {
-      title: "Age of code in coding harnesses",
-      description:
-        "How long lines of code survive, and which files change the most, in open-source coding harnesses.",
-    },
     methodology: {
       title: "How the coding harness codebase analysis works",
       description:
