@@ -1,6 +1,6 @@
 ---
 // The resource use of coding agents, measured on the same scripted work.
-import Bar from "../../bench/figures/Bar.svelte";
+import Ranked from "../../bench/figures/Ranked.svelte";
 import Startup from "../../bench/figures/Startup.svelte";
 import Idle from "../../bench/figures/Idle.svelte";
 import Parts from "../../bench/figures/Parts.svelte";
@@ -110,21 +110,11 @@ const text = [...growth.values()]
   .map((g) => g.metrics[`session_text_bytes_after_${turns}`]?.median)
   .find((v) => v !== undefined);
 const idleRate = idleRows(idle);
-/** The quits of each harness, in the order that a session reaches them. */
 const quits = [
-  ...(!QUICK && startup.size ? [{ label: "at start", groups: startup }] : []),
-  { label: "after the task", groups: tui },
-  { label: `after ${turns} turns`, groups: growth },
-];
-const quitSeries = sortSeries(
-  agents.map((agent) => ({
-    id: agent,
-    points: quits.flatMap(({ groups }, x) => {
-      const stat = groups.get(agent)?.metrics.quit_seconds;
-      return stat ? [point(x, stat)] : [];
-    }),
-  })),
-);
+  { label: "At startup", rows: rows(startup, "quit_seconds") },
+  { label: "After task", rows: rows(tui, "quit_seconds") },
+  { label: `After ${turns} turns`, rows: rows(growth, "quit_seconds") },
+].filter((stage) => stage.rows.length);
 const { fewest, most } = repeats(RUN);
 const runs = fewest === most ? `${most}` : `${fewest} to ${most}`;
 const machine = `${manifest.machine.cpu.replace(/ \d+-Core Processor$/, "")} at ${CLOCK_GHZ} GHz`;
@@ -218,11 +208,11 @@ const archived = `(() => {
         tui={{ warm: startupRows, cold: rows(startup, "first_launch_seconds") }}
       />
       <div class="bar-pairs mt-12">
-        <Bar
+        <Ranked
           client:idle
           title="Memory at start"
           note="PSS before the first model reply."
-          rows={rows(cold, "pss_bytes")}
+          series={[{ label: "Median", rows: rows(cold, "pss_bytes") }]}
           unit="bytes"
         />
         <Parts
@@ -269,11 +259,11 @@ const archived = `(() => {
       />
       <div class:list={[peakMemory.length > 0 && "bar-pairs"]}>
         {peakMemory.length > 0 && <PeakMemory client:idle rows={peakMemory} />}
-        <Bar
+        <Ranked
           client:idle
           title="Terminal output"
           note="Bytes written to the terminal, with escape codes."
-          rows={rows(tui, "terminal_bytes")}
+          series={[{ label: "Median", rows: rows(tui, "terminal_bytes") }]}
           unit="bytes"
         />
       </div>
@@ -402,29 +392,14 @@ const archived = `(() => {
     </div>
   </Section>
 
-  {(quitSeries.length > 0 || (QUICK && startup.size > 0)) && (
+  {quits.length > 0 && (
     <Section title="Quit" description="Time from /quit to exit.">
-      <div class="grid gap-y-12">
-        {QUICK && startup.size > 0 && (
-          <Bar
-            client:idle
-            title="At startup"
-            rows={rows(startup, "quit_seconds")}
-            unit="seconds"
-          />
-        )}
-        {quitSeries.length > 0 && (
-          <Trend
-            client:idle
-            title={QUICK ? "After coding" : "Time to quit"}
-            series={quitSeries}
-            xTicks="points"
-            xLabel="quit"
-            xLabels={quits.map((q) => q.label)}
-            yFormat="seconds"
-          />
-        )}
-      </div>
+      <Ranked
+        client:idle
+        title="Quit time by stage"
+        series={quits}
+        unit="seconds"
+      />
     </Section>
   )}
 

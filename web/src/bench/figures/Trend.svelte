@@ -13,7 +13,6 @@
     series,
     yFormat,
     xFormat,
-    xLabels,
     xLabel,
     xTicks,
     x,
@@ -25,8 +24,6 @@
     series: Series[];
     yFormat: FormatName;
     xFormat?: FormatName;
-    /** The labels of the x ticks, by x, instead of a format. */
-    xLabels?: string[];
     xLabel: string;
     xTicks?: "points";
     x?: XKind;
@@ -41,8 +38,8 @@
   {#if series.some((s) => filter.shown(s.id) && s.points.length)}
     <Lines
       series={series.filter((s) => filter.shown(s.id))}
-      yFormat={FORMATS[yFormat]}
-      xFormat={xLabels ? (v) => xLabels[v]! : xFormat && FORMATS[xFormat]}
+      yFormat={(v) => FORMATS[yFormat](v).replace(/\.0+(?= |%)/, "")}
+      xFormat={xFormat && FORMATS[xFormat]}
       {xLabel}
       {xTicks}
       {x}

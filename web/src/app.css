@@ -76,7 +76,11 @@
 
 :root,
 .dark {
-  --first-launch: color-mix(in srgb, var(--bar) 42%, var(--bg));
+  --first-launch: repeating-linear-gradient(
+    135deg,
+    var(--bar) 0 1.5px,
+    transparent 1.5px 4px
+  );
 }
 
 .dark {

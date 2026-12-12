@@ -65,10 +65,10 @@
 
   const TOP = 8;
   const LOGO = 11;
-  const ICON_X = 13;
+  const ICON_X = 24;
   const LABEL_X = ICON_X + LOGO + 4;
-  const LABEL_GAP = 16;
-  const END = 150;
+  const LABEL_GAP = 18;
+  const END = 184;
   const SPAN = 1000;
   const bottom = $derived(xLabel ? 38 : 24);
   let plotWidth = $state(0);
@@ -255,7 +255,7 @@
               x2="100%"
               y1={y(t)}
               y2={y(t)}
-              class={t === 0 ? "stroke-faint/50" : "stroke-line"}
+              class={t === 0 ? "stroke-faint/40" : "stroke-line/80"}
             />
             <text
               x="-8"
@@ -307,7 +307,7 @@
                 preserveAspectRatio="none"
                 class="overflow-visible"
               >
-                <path d={band(s.points)} fill={color} fill-opacity="0.08" />
+                <path d={band(s.points)} fill={color} fill-opacity="0.05" />
                 <path
                   d={path(s.points)}
                   fill="none"
@@ -358,7 +358,7 @@
                     <line
                       x1="6"
                       y1={at(end.y!)}
-                      x2="11"
+                      x2={ICON_X - 3}
                       y2={labelY[i]}
                       stroke={colorOf(s.id)}
                       stroke-opacity="0.6"

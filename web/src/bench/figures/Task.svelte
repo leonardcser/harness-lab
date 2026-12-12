@@ -1,7 +1,5 @@
 <script lang="ts">
-  // The CPU time of the coding task by part, which a click on a column
-  // sorts, with the causes in the same order.
-  import Columns from "../charts/Columns.svelte";
+  import Stack from "../../charts/Stack.svelte";
   import Why from "../Why.svelte";
   import type { Topic } from "../findings";
   import { TASK_PARTS } from "../splits";
@@ -24,13 +22,37 @@
 
 <Figure {title} {note}>
   {#if sorted.some((r) => filter.shown(r.id))}
-    <Columns
+    <Stack
       rows={sorted.filter((r) => filter.shown(r.id))}
       parts={TASK_PARTS}
       format={seconds}
-      {by}
-      onsort={(part) => (by = part)}
-    />
+    >
+      {#snippet legend()}
+        <div
+          class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs"
+          role="group"
+          aria-label="Sort CPU time by"
+        >
+          {#each [...TASK_PARTS, { id: TOTAL, label: "Total", color: "" }] as part}
+            <button
+              class={[
+                "flex items-center gap-1.5 hover:text-fg",
+                part.id === TOTAL && "ml-auto",
+                by === part.id ? "font-medium" : "text-muted",
+              ]}
+              aria-pressed={by === part.id}
+              onclick={() => (by = part.id)}
+            >
+              {#if part.color}<i class="size-2.5" style:background={part.color}
+                ></i>{/if}
+              {part.label}{#if by === part.id}<span aria-hidden="true">
+                  ↑
+                </span>{/if}
+            </button>
+          {/each}
+        </div>
+      {/snippet}
+    </Stack>
   {:else}
     <p class="text-sm text-muted">No measurements for this selection.</p>
   {/if}

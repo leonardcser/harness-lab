@@ -3,7 +3,7 @@
   import { useFilter } from "../../lib/filter.svelte";
   import { seconds } from "../../lib/format";
   import Figure from "../../ui/Figure.svelte";
-  import Dumbbell from "../charts/Dumbbell.svelte";
+  import Dots from "../charts/Dots.svelte";
   import type { Row } from "../data";
 
   type Timings = { warm: Row[]; cold: Row[] };
@@ -13,7 +13,7 @@
     const cold = new Map(times.cold.map((r) => [r.id, r.stat]));
     return times.warm
       .filter((r) => filter.shown(r.id))
-      .map(({ id, stat }) => ({ id, primary: stat, secondary: cold.get(id) }));
+      .map(({ id, stat }) => ({ id, values: [stat, cold.get(id)] }));
   }
   const ticks = [0.001, 0.01, 0.1, 1, 10];
   // Keep both plots on the same scale across filters and start modes.
@@ -34,7 +34,7 @@
   {@const rows = pairs(times)}
   <Figure {title} {note}>
     {#if rows.length}
-      <Dumbbell
+      <Dots
         {rows}
         labels={["Warm start", "Cold start"]}
         scale={x}

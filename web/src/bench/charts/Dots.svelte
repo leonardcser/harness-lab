@@ -3,10 +3,9 @@
   import { nameOf } from "../../lib/harnesses";
   import type { Stat } from "../data";
 
-  type Pair = {
+  type DotRow = {
     id: string;
-    primary: Stat;
-    secondary?: Stat;
+    values: (Stat | undefined)[];
     difference?: string;
   };
   let {
@@ -18,29 +17,61 @@
     format,
     unit,
   }: {
-    rows: Pair[];
-    labels: [string, string];
+    rows: DotRow[];
+    labels: string[];
     scale: (value: number) => number;
     ticks: number[];
     tickLabel: (tick: number) => string;
     format: (value: number) => string;
     unit: string;
   } = $props();
-  const paired = $derived(rows.some((row) => row.secondary));
+  const visible = $derived(labels.map((_, i) => rows.some((r) => r.values[i])));
+  const describe = (row: DotRow) =>
+    row.values
+      .flatMap((stat, i) =>
+        stat ? [`${labels[i]} ${format(stat.median)}`] : [],
+      )
+      .join(", ");
 </script>
+
+{#snippet marker(i: number, x: number)}
+  {#if i === 0}
+    <circle cx="{x}%" cy="50%" r="4" fill="var(--bar)" stroke="var(--bg)" />
+  {:else if i === 1}
+    <circle
+      cx="{x}%"
+      cy="50%"
+      r="5.5"
+      fill="var(--bg)"
+      stroke="var(--muted)"
+      stroke-width="1.5"
+    />
+  {:else}
+    <svg x="{x}%" y="50%" class="overflow-visible">
+      <path
+        d="M0,-8 8,0 0,8 -8,0Z"
+        fill="var(--bg)"
+        stroke="var(--bar)"
+        stroke-width="1.5"
+      />
+    </svg>
+  {/if}
+{/snippet}
 
 {#snippet legend()}
   <div
     class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted"
   >
-    <span class="flex items-center gap-1.5">
-      <i class="size-2 rounded-full bg-bar"></i>{labels[0]}
-    </span>
-    {#if paired}
-      <span class="flex items-center gap-1.5">
-        <i class="size-3 rounded-full border-[1.5px] border-muted"
-        ></i>{labels[1]}
-      </span>
+    {#if labels.length > 1}
+      {#each labels as label, i}
+        {#if visible[i]}
+          <span class="flex items-center gap-1.5">
+            <svg class="size-3 overflow-visible" aria-hidden="true">
+              {@render marker(i, 50)}
+            </svg>{label}
+          </span>
+        {/if}
+      {/each}
     {/if}
     <span>{unit}</span>
   </div>
@@ -63,8 +94,11 @@
   <span class="text-right text-[11px] text-muted">{labels[0]}</span>
 {/snippet}
 
-{#snippet cells(row: Pair)}
-  {@const a = scale(row.primary.median)}
+{#snippet cells(row: DotRow)}
+  {@const points = row.values.flatMap((stat, i) =>
+    stat ? [{ i, x: scale(stat.median) }] : [],
+  )}
+  {@const positions = points.map((p) => p.x)}
   <div class="relative mx-1.5 h-8">
     {#each ticks as tick}
       <i class="absolute inset-y-0 w-px bg-line" style:left="{scale(tick)}%"
@@ -74,30 +108,23 @@
       class="absolute inset-0 h-full w-full overflow-visible"
       aria-hidden="true"
     >
-      {#if row.secondary}
-        {@const b = scale(row.secondary.median)}
+      {#if positions.length > 1}
         <line
-          x1="{a}%"
-          x2="{b}%"
+          x1="{Math.min(...positions)}%"
+          x2="{Math.max(...positions)}%"
           y1="50%"
           y2="50%"
           stroke="var(--other)"
           stroke-width="1.5"
         />
-        <circle
-          cx="{b}%"
-          cy="50%"
-          r="5.5"
-          fill="var(--bg)"
-          stroke="var(--muted)"
-          stroke-width="1.5"
-        />
       {/if}
-      <circle cx="{a}%" cy="50%" r="4" fill="var(--bar)" stroke="var(--bg)" />
+      {#each points.toReversed() as point}
+        {@render marker(point.i, point.x)}
+      {/each}
     </svg>
   </div>
   <span class="self-center text-right text-xs whitespace-nowrap">
-    {format(row.primary.median)}
+    {row.values[0] ? format(row.values[0].median) : "-"}
   </span>
 {/snippet}
 
@@ -114,10 +141,11 @@
   {/if}
 {/snippet}
 
-{#snippet tip(row: Pair)}
+{#snippet tip(row: DotRow)}
   <div class="font-medium">{nameOf(row.id)}</div>
-  {@render stats(labels[0], row.primary)}
-  {#if row.secondary}{@render stats(labels[1], row.secondary)}{/if}
+  {#each row.values as stat, i}
+    {#if stat}{@render stats(labels[i]!, stat)}{/if}
+  {/each}
   {#if row.difference}
     <div class="mt-1 flex justify-between gap-4">
       <span>{labels[0]} - {labels[1]}</span><span>{row.difference}</span>
@@ -133,6 +161,5 @@
   {head}
   {cells}
   {tip}
-  label={(row) =>
-    `${nameOf(row.id)}: ${labels[0]} ${format(row.primary.median)}${row.secondary ? `, ${labels[1]} ${format(row.secondary.median)}` : ""}`}
+  label={(row) => `${nameOf(row.id)}: ${describe(row)}`}
 />

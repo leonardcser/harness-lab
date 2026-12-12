@@ -1,14 +1,9 @@
 // Bars split into parts: the parts, and the rows of each chart from a run.
 
 import { bytes } from "../lib/format";
-import type { Part as StackPart, StackRow } from "../lib/stack";
+import type { Part, StackRow } from "../lib/stack";
 import type { Group, Row, Stat } from "./data";
 import { marks } from "./data";
-
-export type Part = StackPart & {
-  /** Parts with the same scale share it in a chart of columns. */
-  scale?: string;
-};
 
 /** A curated piece. Without a value, it takes the rest of the total. */
 export type Piece = { part: string; value?: number; items?: string[] };
@@ -42,8 +37,8 @@ export const MEMORY_PARTS: Part[] = [
 ];
 
 export const TASK_PARTS: Part[] = [
-  { id: "work", label: "Headless", color: "var(--c1)", scale: "agent" },
-  { id: "tui", label: "+ TUI", color: "var(--c5)", scale: "agent" },
+  { id: "work", label: "Headless", color: "var(--c1)" },
+  { id: "tui", label: "+ TUI", color: "var(--c5)" },
   { id: "terminal", label: "+ Terminal", color: "var(--c3)" },
 ];
 

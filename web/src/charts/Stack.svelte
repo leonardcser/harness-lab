@@ -16,7 +16,9 @@
     format,
     share = false,
     mark,
+    legend,
   }: {
+    legend?: import("svelte").Snippet;
     rows: StackRow[];
     parts: Part[];
     format: (v: number) => string;
@@ -76,7 +78,9 @@
         ></div>
       {/each}
     </div>
-    <span class="hidden pl-2 sm:inline">{@render value(row)}</span>
+    <span class="ml-auto hidden pl-2 text-right sm:inline">
+      {@render value(row)}
+    </span>
     {#if mark}
       <i
         class="pointer-events-none absolute inset-y-0 w-px bg-fg"
@@ -128,12 +132,17 @@
   {mark!.label}, {format(mark!.value)}
 {/snippet}
 
-<Legend
-  items={used.map((p) => ({ label: p.label, color: p.color, key: p.id }))}
-  children={mark ? reference : undefined}
-/>
+{#if legend}
+  {@render legend()}
+{:else}
+  <Legend
+    items={used.map((p) => ({ label: p.label, color: p.color, key: p.id }))}
+    children={mark ? reference : undefined}
+  />
+{/if}
 
 <Rows
+  keyboard
   rows={drawn}
   label={(row) =>
     `${nameOf(row.id)}: ${format(total(row))}${row.qualifier ? ` ${row.qualifier}` : ""}, ${row.pieces

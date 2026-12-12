@@ -1,6 +1,6 @@
 <script lang="ts">
   import { scaleLinear } from "d3-scale";
-  import Dumbbell from "../charts/Dumbbell.svelte";
+  import Dots from "../charts/Dots.svelte";
   import { useFilter } from "../../lib/filter.svelte";
   import { decimal } from "../../lib/format";
   import Figure from "../../ui/Figure.svelte";
@@ -34,11 +34,10 @@
 
 <Figure title="Peak container memory" note="Includes file cache.">
   {#if shown.length}
-    <Dumbbell
+    <Dots
       rows={shown.map((row) => ({
         id: row.id,
-        primary: row.tui,
-        secondary: row.headless,
+        values: [row.tui, row.headless],
         difference: difference(row),
       }))}
       labels={["TUI", "Headless"]}
