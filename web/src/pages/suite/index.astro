@@ -12,7 +12,7 @@ import {
   PERMALINK,
   RUN_DATE,
   GRADED,
-  index,
+  CELLS,
   LEVELS,
   releaseUrl,
   SUITE,
@@ -48,24 +48,17 @@ const edges = AGENTS.flatMap((id, n) => [
   `${hidden(AGENTS.slice(0, n))} .evidence ul>li[data-harness="${id}"]{border-top-width:0}`,
 ]).join("");
 
-// Sizes that follow the shown agents, set before the content so that it
-// paints right: how many agents show, which sets the columns and the width of
-// the tables, and the most of each count, which fills its bar.
+// Scale the bars before first paint. The client updates them as filters change.
 const counts = Object.fromEntries(
-  AGENTS.map((agent) => [agent, summaryOf(agent, index(SUITE.rows)).count]),
+  AGENTS.map((agent) => [agent, summaryOf(agent, CELLS).count]),
 );
 const early = `(() => {
   const agents = ${JSON.stringify(counts)};
-  const sync = () => {
-    const root = document.documentElement;
-    const hide = (root.dataset.hide ?? "").split(" ");
-    const shown = Object.keys(agents).filter((a) => !hide.includes(a));
-    root.style.setProperty("--shown", shown.length);
-    for (const tone of ["fail", "gap", "pass", "unsupported"])
-      root.style.setProperty("--most-" + tone, Math.max(1, ...shown.map((a) => agents[a][tone])));
-  };
-  sync();
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-hide"] });
+  const root = document.documentElement;
+  const hide = (root.dataset.hide ?? "").split(" ");
+  const shown = Object.keys(agents).filter((a) => !hide.includes(a));
+  for (const tone of ["fail", "gap", "pass", "unsupported"])
+    root.style.setProperty("--most-" + tone, Math.max(1, ...shown.map((a) => agents[a][tone])));
 })();`;
 ---
 
@@ -112,10 +105,10 @@ const early = `(() => {
   </p>
   <script is:inline set:html={archived}></script>
   <PageHead section="suite">
-    The suite plays the model and the tools, adds faults, and watches what each
-    harness sends and runs. Each row is a case of the
-    <!-- prettier-ignore -->
-    <span><a class="link" href={`${SUITE_REPO}/blob/main/SPEC.md`}>spec</a>. <a class="link" href={href("suite", "methodology")}>How it works</a>.</span>
+    We test how harnesses handle tool calls, errors and interrupted replies.
+    <a class="link" href={href("suite", "methodology")}>
+      How it works
+    </a>
     <Fragment slot="facts">
       <span class="flex items-center gap-2">
         Run of {RUN_DATE}
@@ -128,6 +121,11 @@ const early = `(() => {
       {SUITE.run.profile === "core" && <span>Core checks only</span>}
       <span>{AGENTS.length} harnesses</span>
       <span>{CASES.toLocaleString("en")} cases</span>
+      {SUITE.verified && (
+        <span title={`${SUITE.verified.toLocaleString("en")} verdicts matched`}>
+          2 matching runs
+        </span>
+      )}
       <Sources
         groups={[
           {
@@ -161,11 +159,30 @@ const early = `(() => {
   .results .evidence {
     display: none;
   }
-  .results .variant[data-open] + .evidence {
+  .results .variant[data-open]:not([data-off]) + .evidence {
     display: table-row;
   }
   .results .variant[data-open] .chevron {
     rotate: 90deg;
+  }
+  @media (width < 40rem) {
+    .results .summary {
+      table-layout: fixed;
+    }
+    .results .summary td:first-child > div > a {
+      gap: 0.25rem;
+    }
+    .results .summary a .truncate {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 0.8125rem;
+    }
+    .results .summary th[data-summary-sort] {
+      width: 3rem;
+    }
+    .results .summary th[data-summary-sort="tested"] {
+      width: 4.5rem;
+    }
   }
   .results .summary .detail {
     display: none;

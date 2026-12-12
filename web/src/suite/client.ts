@@ -1,6 +1,8 @@
 // The reader's side of the results page, on the static markup of
 // Results.svelte: filters, expandable rows, and sticky section labels.
 import { chrome } from "../lib/chrome";
+import { common, summarize } from "./summary";
+import type { Tone } from "./suite";
 
 const root = document.querySelector<HTMLElement>(".results")!;
 const all = <T extends HTMLElement>(
@@ -11,8 +13,18 @@ const all = <T extends HTMLElement>(
 const levelBoxes = all<HTMLInputElement>("input[data-level]", document);
 const differsBox = document.querySelector<HTMLInputElement>("[data-differs]")!;
 
-const hiddenAgents = () =>
-  (document.documentElement.dataset.hide ?? "").split(" ");
+const commonBox = root.querySelector<HTMLInputElement>("[data-common]")!;
+const noMatches = root.querySelector<HTMLElement>("[data-no-matches]")!;
+const variants = all("tr.variant").map((row) => ({
+  row,
+  check: row.closest("tbody")!.dataset.check!,
+  level: row.closest("tbody")!.dataset.level!,
+  cells: all("td[data-harness]", row).map(({ dataset }) => ({
+    agent: dataset.harness!,
+    tone: dataset.tone as Tone,
+    text: dataset.text!,
+  })),
+}));
 
 /** Mark what the filters hide: levels, rows where the shown agents agree, and
  * what is left empty by that. The planned cases show only unfiltered. */
@@ -23,16 +35,38 @@ function filter() {
   const differs = differsBox.checked;
   const filtered =
     differs ||
+    commonBox.checked ||
     levelBoxes.some((box) => !box.checked && "graded" in box.dataset);
-  const hide = hiddenAgents();
-  for (const row of all("tr.variant")) {
-    const texts = new Set(
-      all("td[data-harness]", row)
-        .filter((cell) => !hide.includes(cell.dataset.harness!))
-        .map((cell) => cell.dataset.text),
-    );
-    row.toggleAttribute("data-off", differs && texts.size <= 1);
+  const hide = new Set(
+    (document.documentElement.dataset.hide ?? "").split(" "),
+  );
+  const scores = new Map<string, { check: string; tone: Tone }[]>();
+  let matches = 0;
+  let total = 0;
+  for (const { row, check, level, cells } of variants) {
+    const shown = cells.filter((c) => !hide.has(c.agent));
+    const off =
+      !shown.length ||
+      !levels.has(level) ||
+      (commonBox.checked && !common(shown.map((c) => c.tone))) ||
+      (differs && new Set(shown.map((c) => c.text)).size <= 1);
+    row.toggleAttribute("data-off", off);
+    if (off) continue;
+    matches++;
+    if (level === "info") continue;
+    total++;
+    for (const { agent, tone } of shown) {
+      if (!scores.has(agent)) scores.set(agent, []);
+      scores.get(agent)!.push({ check, tone });
+    }
   }
+  noMatches.hidden =
+    matches > 0 ||
+    document.documentElement.hasAttribute("data-empty-selection");
+  const denominator = root.querySelector<HTMLElement>("[data-total]")!;
+  denominator.textContent = String(total);
+  denominator.parentElement!.hidden = !total;
+  updateSummary(scores, total);
   for (const area of all("section.area")) {
     let any = false;
     const groups = new Map<string, { head?: HTMLElement; any: boolean }>();
@@ -61,11 +95,7 @@ function filter() {
   track();
 }
 
-const showGraded = () => {
-  for (const box of levelBoxes) box.checked ||= "graded" in box.dataset;
-  differsBox.checked = false;
-  filter();
-};
+commonBox.addEventListener("change", filter);
 
 // Per area, the section whose rows are under the sticky header now: the last
 // section title that scrolled wholly under the header. Its top alone would
@@ -181,9 +211,59 @@ const scorecards = Array.from(summaryTable.tBodies, (body) => ({
   values: JSON.parse(body.dataset.summaryValues!) as Record<string, number>,
 }));
 
-function sortSummary(header: HTMLTableCellElement) {
+function updateSummary(
+  scores: Map<string, { check: string; tone: Tone }[]>,
+  total: number,
+) {
+  summaryTable.hidden = scores.size === 0;
+  const maxima: Record<string, number> = { tested: total };
+  for (const card of scorecards) {
+    const { body } = card;
+    const visible = scores.get(body.dataset.harness!);
+    if (!visible) continue;
+    const { count, problems } = summarize(visible);
+    card.values = { ...count, problems: problems.size };
+    for (const cell of all("[data-count]", body)) {
+      const kind = cell.dataset.count!;
+      const n = card.values[kind]!;
+      maxima[kind] = Math.max(maxima[kind] ?? 1, n);
+      cell.style.setProperty("--count", String(n));
+      cell.querySelector("span")!.textContent =
+        !n && kind === "problems" ? "none" : String(n);
+      cell.toggleAttribute("data-zero", !n);
+    }
+    const row = body.rows[0]!;
+    row.toggleAttribute("data-summary", problems.size > 0);
+    const button = row.querySelector("button");
+    if (button) {
+      button.classList.toggle("invisible", !problems.size);
+      if (!problems.size) {
+        row.removeAttribute("data-open");
+        button.ariaExpanded = "false";
+      }
+    }
+    for (const group of all("[data-kind-count]", body)) {
+      const tone = group.dataset.kindCount as "fail" | "gap";
+      group.hidden = !count[tone];
+      for (const link of all("[data-problem]", group)) {
+        const n = problems.get(link.dataset.problem!)?.[tone] ?? 0;
+        link.closest("li")!.hidden = !n;
+        link.querySelector("[data-variants]")!.textContent =
+          `${n} ${n === 1 ? "variant" : "variants"}`;
+      }
+    }
+  }
+  for (const [kind, n] of Object.entries(maxima))
+    summaryTable.style.setProperty(`--most-${kind}`, String(n));
+  const active = sortHeaders.find((h) => h.hasAttribute("aria-sort"))!;
+  sortSummary(active, active.ariaSort === "ascending");
+}
+
+function sortSummary(
+  header: HTMLTableCellElement,
+  ascending = header.ariaSort === "descending",
+) {
   const key = header.dataset.summarySort!;
-  const ascending = header.ariaSort === "descending";
   for (const cell of sortHeaders) {
     const active = cell === header;
     cell.ariaSort = active ? (ascending ? "ascending" : "descending") : null;
@@ -208,7 +288,6 @@ root.addEventListener("click", (event) => {
     sortSummary(sortHeader);
     return;
   }
-  if (target.closest("[data-problem]")) showGraded();
   // A row of the summary opens to the agent's problems.
   const summary = target.closest<HTMLElement>("tr[data-summary]");
   if (summary && !target.closest("a")) {

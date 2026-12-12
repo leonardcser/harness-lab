@@ -81,7 +81,7 @@
 
   // The outcomes the summary counts, in the order of how much they matter.
   const COUNTS: {
-    tone: "fail" | "gap" | "pass" | "unsupported";
+    tone: "fail" | "gap" | "pass" | "unsupported" | "tested";
     label: string;
     text: string;
     bar: string;
@@ -95,6 +95,7 @@
       bar: "bg-remove",
     },
     { tone: "gap", label: "Gaps", text: "text-gap", bar: "bg-gap" },
+    { tone: "tested", label: "Coverage", text: "", bar: "bg-faint" },
     { tone: "pass", label: "Passes", text: "", bar: "bg-faint", wide: true },
     {
       tone: "unsupported",
@@ -149,7 +150,8 @@
     <col style:width="var(--first)" />
     {#each AGENTS as agent (agent)}<col
         data-col={agent}
-        style:width="calc((100% - var(--first)) / max(1, var(--shown, {AGENTS.length})))"
+        style:width="calc((100% - var(--first)) / max(1,
+        var(--visible-harnesses, {AGENTS.length})))"
       />{/each}
   </colgroup>
 {/snippet}
@@ -164,9 +166,21 @@
   <!-- One row per agent: how its judged variants came out. A row with
        problems opens to them: the checks it fails or has a gap in, which lead
        to each check's row. -->
-  <p class="mb-3 text-xs text-muted">
-    Outcomes count test variants. Problems counts distinct checks with a fail or
-    gap.
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 text-xs">
+    <label class="flex min-h-9 cursor-pointer items-center gap-1.5 font-medium">
+      <input type="checkbox" class="check" autocomplete="off" data-common />
+      Common checks
+    </label>
+    <span class="text-muted" role="status">
+      Coverage counts passes, fails and gaps out of <span data-total>
+        {SUITE.checks
+          .filter((c) => graded(c.level))
+          .reduce((n, c) => n + c.variants.length, 0)}
+      </span> variants.
+    </span>
+  </div>
+  <p hidden data-no-matches class="py-4 text-sm text-muted" role="status">
+    No variants match these filters.
   </p>
   <div class="overflow-x-auto">
     <table class="summary w-full text-sm tabular-nums">
@@ -180,8 +194,8 @@
           {#each COUNTS as { tone, label, wide } (tone)}
             <th
               class={[
-                "px-2 py-2 text-right font-normal text-muted sm:px-3",
-                wide && "max-sm:hidden",
+                "px-1 py-2 text-right font-normal text-muted sm:px-3",
+                wide && "max-md:hidden",
               ]}
               data-summary-sort={tone}
               aria-sort={tone === "fail" ? "descending" : undefined}
@@ -190,7 +204,7 @@
             </th>
           {/each}
           <th
-            class="py-2 pl-2 text-right font-normal text-muted sm:pl-3"
+            class="py-2 pl-2 text-right font-normal text-muted max-md:hidden sm:pl-3"
             data-summary-sort="problems"
           >
             <SortButton label="Problems" active={false} reversed={false} />
@@ -208,14 +222,14 @@
           <tr
             class={[
               "group/row border-b border-line bg-bg transition-colors hover:bg-soft data-[open]:bg-soft",
-              problems.length && "cursor-pointer",
+              "data-[summary]:cursor-pointer",
             ]}
             data-summary={problems.length ? "" : undefined}
           >
             <td
-              class="sticky left-0 bg-inherit py-3 pr-2 whitespace-nowrap sm:pr-4"
+              class="sticky left-0 bg-inherit py-3 pr-2 whitespace-nowrap max-[360px]:pr-0 sm:pr-4"
             >
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 max-[360px]:gap-1">
                 {#if problems.length}
                   <button
                     type="button"
@@ -234,33 +248,38 @@
                   <span class="-ml-1 size-5" aria-hidden="true"></span>
                 {/if}
                 <Logo id={agent} repository />
-                <span class="text-xs text-faint max-sm:hidden">
+                <span class="text-xs text-faint max-lg:hidden">
                   {@render version(agent)}
                 </span>
               </div>
             </td>
             {#each COUNTS as { tone, text, bar, wide } (tone)}
               <td
+                data-count={tone}
+                data-zero={count[tone] ? undefined : ""}
                 class={[
-                  "px-2 py-3 text-right whitespace-nowrap sm:px-3",
-                  wide && "max-sm:hidden",
+                  "px-1 py-3 text-right whitespace-nowrap data-[zero]:text-faint sm:px-3",
+                  text,
+                  wide && "max-md:hidden",
                 ]}
+                style:--count={count[tone]}
               >
-                <span class={count[tone] ? text : "text-faint"}>
-                  {count[tone]}
-                </span>
+                <span>{count[tone]}</span>
                 <div class="mt-1.5 ml-auto h-0.5 w-10 bg-line sm:w-14">
                   <div
                     class={["ml-auto h-full", bar]}
-                    style:width="calc({count[tone]} / var(--most-{tone}, {highest[
+                    style:width="calc(var(--count) / var(--most-{tone}, {highest[
                       tone
                     ] || 1}) * 100%)"
                   ></div>
                 </div>
               </td>
             {/each}
-            <td class="py-3 pl-2 text-right whitespace-nowrap sm:pl-3">
-              <span class={problems.length ? "text-muted" : "text-faint"}>
+            <td
+              data-count="problems"
+              class="py-3 pl-2 text-right whitespace-nowrap max-md:hidden sm:pl-3"
+            >
+              <span class="text-muted">
                 {problems.length || "none"}
               </span>
             </td>
@@ -281,7 +300,7 @@
                     {@const checks = problems.filter(
                       (problem) => problem[tone] > 0,
                     )}
-                    <div class="min-w-0">
+                    <div class="min-w-0" data-kind-count={tone}>
                       <h3
                         class="flex items-center gap-2 text-xs font-medium text-muted"
                       >
@@ -290,12 +309,6 @@
                           aria-hidden="true"
                         ></span>
                         {label}
-                        <span class="font-normal text-faint">
-                          {count[tone]}
-                          {count[tone] === 1 ? "variant" : "variants"}
-                          across {checks.length}
-                          {checks.length === 1 ? "check" : "checks"}
-                        </span>
                       </h3>
                       <ul
                         class={[
@@ -307,9 +320,9 @@
                           {@const { check } = problem}
                           <li class="break-inside-avoid border-t border-line">
                             <a
-                              href={href("suite", "", { at: check.id })}
+                              href={`#${encodeURIComponent(check.id)}`}
                               class="grid grid-cols-[3rem_1fr] items-baseline gap-x-2 py-2 hover:text-accent sm:grid-cols-[3.25rem_1fr_auto]"
-                              data-problem
+                              data-problem={check.id}
                             >
                               <span class="font-mono text-[11px] text-faint">
                                 {NUMBERS.get(check.id)}
@@ -320,8 +333,11 @@
                               <span
                                 class="text-xs text-faint max-sm:col-start-2 max-sm:mt-0.5"
                               >
-                                {check.level} · {problem[tone]}
-                                {problem[tone] === 1 ? "variant" : "variants"}
+                                {check.level} ·
+                                <span data-variants>
+                                  {problem[tone]}
+                                  {problem[tone] === 1 ? "variant" : "variants"}
+                                </span>
                               </span>
                             </a>
                           </li>
@@ -361,7 +377,8 @@
            while the body scrolls by, and follows the body sideways. -->
       <div
         class="mt-6 [--first:8rem] max-sm:-mx-4 sm:[--first:11rem]"
-        style:--table="calc(11rem + var(--shown, {AGENTS.length}) * 6.5rem)"
+        style:--table="calc(11rem + var(--visible-harnesses, {AGENTS.length}) *
+        6.5rem)"
       >
         <div class="head sticky top-(--chrome) z-20 overflow-hidden">
           <table class={table}>
@@ -511,6 +528,7 @@
                         <td
                           data-harness={agent}
                           data-text={cell.text}
+                          data-tone={cell.tone}
                           class={[
                             "p-0 shadow-[inset_0_0_0_1px_var(--bg)]",
                             BOX[cell.tone],

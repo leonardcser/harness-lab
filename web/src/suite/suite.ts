@@ -2,6 +2,7 @@
 // it plays the model provider and watches the requests and tool calls that
 // come back. The data step copies the export from runs/.
 import data from "../data/suite.json";
+import { summarize } from "./summary";
 import { SITE_PATH } from "../lib/site";
 import { releaseUrl as linkToRelease } from "../lib/harness-links";
 
@@ -50,6 +51,7 @@ export type SpecArea = {
 export type Suite = {
   /** The name of the run, such as its date. */
   id: string;
+  verified?: number | null;
   run: {
     started: string;
     commit: string | null;
@@ -221,27 +223,23 @@ export function checkCell(
   );
 }
 
-type Problem = { check: Check; fail: number; gap: number };
-
-/** Outcome totals count variants; the expanded summary groups them by check. */
 export function summaryOf(agent: string, cells: Map<string, Row[]>) {
-  const count = { pass: 0, fail: 0, gap: 0, unsupported: 0 };
-  const problems: Problem[] = [];
-  for (const check of SUITE.checks) {
-    const problem = { check, fail: 0, gap: 0 };
-    for (const variant of check.variants) {
-      const { tone } = cellOf(
-        cells.get(`${check.id}/${variant}/${agent}`) ?? [],
-      );
-      if (tone === "none" || tone === "label") continue;
-      const kind = tone === "error" ? "fail" : tone;
-      count[kind] += 1;
-      if (kind === "fail" || kind === "gap") problem[kind] += 1;
-    }
-    if (problem.fail || problem.gap) problems.push(problem);
-  }
-  problems.sort((a, b) => order(a.check) - order(b.check));
-  return { count, problems };
+  const { count, problems } = summarize(
+    SUITE.checks
+      .filter((c) => c.level !== "info")
+      .flatMap(({ id, variants }) =>
+        variants.map((v) => ({
+          check: id,
+          tone: cellOf(cells.get(`${id}/${v}/${agent}`) ?? []).tone,
+        })),
+      ),
+  );
+  return {
+    count,
+    problems: [...problems]
+      .map(([id, counts]) => ({ check: CHECKS.get(id)!, ...counts }))
+      .sort((a, b) => order(a.check) - order(b.check)),
+  };
 }
 
 /** The rows of a cell with the same result and summary, joined, with where

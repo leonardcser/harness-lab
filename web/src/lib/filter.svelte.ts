@@ -21,6 +21,7 @@ type Preferences = Record<string, boolean>;
 type Options = { ids: string[]; defaults: string[] };
 const codebaseIds = ordered(Object.keys(home.codebase.agents));
 const suiteIds = ordered(Object.keys(home.suite.agents));
+const outsideWorkload = (id: string) => !(id in RUN.manifest.config.versions);
 export const comparedIds = ordered(
   new Set([...REVIEWED_IDS, ...codebaseIds, ...suiteIds, ...RESOURCE_IDS]),
 );
@@ -39,13 +40,8 @@ export const filters: Record<FilterScope, Options> = {
     ids: ordered(REVIEWED_IDS),
     defaults: REVIEWED_IDS.filter((id) => !defaultHarnesses.has(id)),
   },
-  suite: { ids: suiteIds, defaults: [] },
-  bench: {
-    ids: RESOURCE_IDS,
-    defaults: RESOURCE_IDS.filter(
-      (id) => !(id in RUN.manifest.config.versions),
-    ),
-  },
+  suite: { ids: suiteIds, defaults: suiteIds.filter(outsideWorkload) },
+  bench: { ids: RESOURCE_IDS, defaults: RESOURCE_IDS.filter(outsideWorkload) },
   codebase: {
     ids: codebaseIds,
     defaults: codebaseIds.filter((id) => !defaultCodebase.has(id)),

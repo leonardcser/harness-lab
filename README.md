@@ -52,14 +52,39 @@ study.
 
 ## Add results
 
-- **Resources:** copy `manifest.json`, `summary.json` and `profile.json` of a
+- **Resources:** from `harness-resource-bench/bench`, run `uv run bench.py run`
+  (quick) and `uv run bench.py run --full` (coding workloads) separately.
+  Copy `manifest.json`, `summary.json` and `profile.json` of a
   full workload to `data/bench/ID/` or a quick run to `data/bench-quick/ID/`.
   The live page selects the profiles independently. Use complete, non-smoke
   runs from clean measured commits.
-- **Suite:** copy a harness-suite export to `data/suite/ID.json`.
+  Then run `bun run freeze bench` in `web/` to keep older links working.
+- **Suite:** import two matching full exports as described below.
 
-Then run `bun run freeze` in `web/`. It keeps the page of the older run, so its
-link keeps working.
+### Manual Suite refresh
+
+Only Codebase data and GitHub stars refresh on Monday. Run the Suite manually
+when refreshing Resources, on an idle machine before or after the benchmark,
+never at the same time. Feature reviews are updated separately by hand.
+
+From a clean `harness-suite` checkout with the pinned images prepared:
+
+```sh
+uv run python -m dev.paired YYYY-MM-DD
+```
+
+Copy only `results/ID.json` and `results/ID-repeat.json` to your machine, not
+the raw traces. From `harness-lab/web`:
+
+```sh
+bun scripts/import-suite.ts YYYY-MM-DD /path/to/ID.json /path/to/ID-repeat.json
+bun run build
+```
+
+The import verifies both exports before freezing the previous page. It keeps
+the primary in `data/suite/ID.json` and the repeat in `data/suite/ID/repeat.json`.
+The site build verifies the pair again. Only the primary drives the charts.
+Investigate any disagreement instead of picking the better run.
 
 ## License
 

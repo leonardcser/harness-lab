@@ -1,7 +1,6 @@
 <script lang="ts">
   import Logo from "../ui/Logo.svelte";
   import Section from "../ui/Section.svelte";
-  import { href } from "../lib/route";
   import { SUITE_REPO as REPO } from "../lib/site";
   import {
     AGENTS,
@@ -20,7 +19,7 @@
   const TOOLS = [
     [
       "MCP tool",
-      "The suite's tool, served over MCP. Every agent loads it the same way.",
+      "The same test tool, discovered through each harness’s MCP client.",
     ],
     [
       "Own tool",
@@ -36,48 +35,46 @@
     "Chat reasoning_content in a tool loop comes back as it came, as DeepSeek, Kimi, GLM and MiniMax require.",
     "Tool names match the API's pattern and Anthropic's are unique, Anthropic allows at most four cache breakpoints, and text blocks are not empty.",
   ];
-  const code =
-    "rounded-sm bg-soft px-1 py-0.5 font-mono text-[12px] text-fg whitespace-nowrap";
 </script>
 
 <div class="max-w-3xl">
   <h1 class="text-3xl font-semibold tracking-tight">How the suite works</h1>
   <p class="mt-4 leading-relaxed text-muted">
-    The suite is the model provider. A script says what the model replies. The
-    suite looks only at the requests the agent sends and the tool calls that
-    really run.
+    A local provider plays the model. We judge each harness by its requests,
+    tool calls, files and exit status, not its internal code.
   </p>
 </div>
 
 <div class="mt-10">
   <Section
-    title="A scripted model"
-    description="Each scenario is a script and the checks that judge it."
+    title="Reading the results"
+    description="Each row tests one variant of a check. Open it to see the evidence."
   >
     <div class="max-w-2xl space-y-4 text-sm leading-relaxed text-muted">
       <p>
-        A step can call a tool, send text or reasoning, fail with an HTTP error,
-        or stream with a fault. A scenario can start the agent again to continue
-        a session, switch the API, press Ctrl-C, or kill it. One run can feed
-        several checks.
+        <strong>Coverage</strong> counts variants with a pass, fail or gap. If
+        several cases feed one cell, we count it once using the worst measured
+        result. <strong>Problems</strong> counts distinct checks with a fail or gap.
       </p>
       <p>
-        Side requests, such as for a title or a summary, get a neutral reply
-        that keeps every fact.
+        <strong>Common checks</strong> keeps only variants measured for every selected
+        harness. This equalizes coverage, not the API or tool route. Info rows describe
+        behavior and never count toward coverage.
       </p>
-      <p>
-        The suite's tool logs each run, so the suite knows what ran, how often
-        and for how long. As a command it can behave as real ones do: be killed,
-        read its input, print bytes that are not UTF-8, or leave a child behind.
-        As an MCP server it takes a profile per case, such as an older protocol
-        version, paged tools or its own requests to the agent.
-      </p>
+      {#if SUITE.verified}
+        <p>
+          We ran the full suite twice in sequence with the same code, harness
+          versions and checks. All {SUITE.verified.toLocaleString("en")} verdicts
+          matched, including skips and descriptive labels. Timing and diagnostic text
+          can differ.
+        </p>
+      {/if}
     </div>
   </Section>
 
   <Section
     title="The spec"
-    description="Every case comes from one numbered spec: what the suite checks and what it will check."
+    description="Checks by area in the measured version of the suite."
   >
     <div class="max-w-2xl text-sm">
       <ol class="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
@@ -97,7 +94,7 @@
       <p class="mt-4 leading-relaxed text-muted">
         Cases checked, of all cases in the area. Read the spec in <a
           class="link"
-          href={`${REPO}/blob/main/SPEC.md`}
+          href={`${REPO}/blob/${SUITE.run.commit ?? "main"}/SPEC.md`}
         >
           SPEC.md
         </a>.
@@ -107,7 +104,7 @@
 
   <Section
     title="Real API rules"
-    description="The fake provider rejects what the real API would reject. A request that breaks a rule fails request.valid, which every case feeds, except a case that provokes such a request on purpose: its own check judges it."
+    description="We check outgoing requests against these API rules. Deliberately malformed inputs are judged by their own check."
   >
     <ul class="max-w-2xl space-y-2 text-sm leading-relaxed text-muted">
       {#each RULES as rule (rule)}
@@ -147,7 +144,7 @@
 
   <Section
     title="Cases"
-    description="Each check runs once per agent, headless, on its home route: its first wire API, with the MCP tool where it supports MCP. A check that needs another API or tool source runs on the first route that fits. Each run is a case."
+    description="Each variant runs headless on one compatible API and tool route per harness. We prefer the first configured API and MCP. Routes can differ between harnesses."
   >
     <div class="grid max-w-2xl gap-8 text-sm sm:grid-cols-2">
       <div>
@@ -201,8 +198,8 @@
     {#if EXCLUDED.length}
       <h3 class="mt-6 text-sm font-medium">Left out of this run</h3>
       <p class="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-        Two control checks run first. An agent that fails them has no results,
-        since no other check could be trusted.
+        Each harness needs a route for a plain prompt and a working tool call.
+        Without one, it is excluded rather than scored.
       </p>
       <table class="mt-2 w-full max-w-2xl text-sm">
         <tbody>
@@ -217,46 +214,25 @@
         </tbody>
       </table>
     {/if}
-    <p class="mt-4 text-sm text-muted">
-      The <a class="link" href={href("bench")}>harness resource bench</a> measures
-      the CPU, memory and disk use of the same harnesses.
-    </p>
   </Section>
 
   <Section
-    title="Add a harness"
-    description="One TOML file connects a harness to the suite."
-  >
-    <div class="max-w-2xl space-y-4 text-sm leading-relaxed text-muted">
-      <p>
-        <code class={code}>harnesses/NAME.toml</code> gives the command, the provider
-        URL per API, the MCP config and the agent's own tools. It must not change
-        the agent's policies, such as retries.
-      </p>
-      <p>
-        See the <a class="link" href={`${REPO}#add-a-harness`}>README</a> for every
-        field.
-      </p>
-    </div>
-  </Section>
-
-  <Section
-    title="Run it yourself"
-    description="With uv, Python 3.11 or newer, and podman."
+    title="Reproduce the results"
+    description="Use the measured commit and pinned images. Run the full suite twice, one run at a time."
   >
     <pre
-      class="max-w-2xl overflow-x-auto bg-soft p-4 font-mono text-[12px] leading-relaxed max-sm:-mx-4">uv run python -m harness_suite run --quick --harness NAME
-uv run python -m harness_suite run --output results/ID
-uv run python -m harness_suite report results/ID --details
-uv run python -m harness_suite export results/ID ID.json</pre>
+      class="max-w-2xl overflow-x-auto bg-soft p-4 font-mono text-[12px] leading-relaxed max-sm:-mx-4">uv run python -m harness_suite images
+uv run python -m harness_suite run --check all --output results/first
+uv run python -m harness_suite run --check all --output results/repeat
+uv run python dev/compare.py results/first results/repeat</pre>
     <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-      For a new agent, start with <code class={code}>--quick</code>: each
-      required check once, headless, in about a minute, then a list of what to
-      fix first.
-    </p>
-    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-      Each case keeps its requests, replies, tool runs and output. This page
-      shows the run of {RUN_DATE}{#if SUITE.run.commit}, from commit
+      A harness failure can return exit code 1. Suite errors, incomplete runs or
+      different verdicts block release. See the <a
+        class="link"
+        href={`${REPO}/blob/main/docs/running.md`}
+      >
+        run instructions
+      </a>. Results from {RUN_DATE}{#if SUITE.run.commit}, commit
         <a class="font-mono link" href={`${REPO}/commit/${SUITE.run.commit}`}>
           {SUITE.run.commit.slice(0, 7)}
         </a>{/if}.
