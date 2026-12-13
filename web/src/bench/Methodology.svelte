@@ -62,7 +62,7 @@
     ],
     [
       "Quit",
-      "Time from /quit until the agent's process exits, at start, after the coding task and after the long session. The agent must exit with status 0.",
+      "Time from pressing Enter on /quit until the agent's process exits, at startup, after the coding task and after the long session. The agent must exit with status 0.",
     ],
   ];
   const CONTROLS = [
