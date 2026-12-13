@@ -11,6 +11,7 @@
   import Logo from "../ui/Logo.svelte";
   import SortButton from "../ui/SortButton.svelte";
   import Prose from "./Prose.svelte";
+  import { incomplete } from "./summary";
   import { href } from "../lib/route";
   import {
     AGENTS,
@@ -34,23 +35,23 @@
   // By default the graded levels show.
   const graded = (level: Level) => GRADED.includes(level);
 
-  /** The parts of an area: section titles, checks, and cases not measured
-   * yet. Each case is numbered as in the spec; `group` is its section. */
   type Line =
     | { kind: "section"; number: string; title: string }
-    | { kind: "check"; group: string; number: string; check: Check }
-    | { kind: "planned"; group: string; number: string; text: string };
+    | { kind: "check"; group: string; number: string; check: Check };
   function linesOf(area: SpecArea): Line[] {
     const lines: Line[] = [];
     for (const section of area.sections) {
       const group = section.number;
       const body: Line[] = [];
       shownCases(section).forEach((item, n) => {
-        const number = `${group}.${n + 1}`;
-        if (item.status === "done") {
-          const check = CHECKS.get(item.check);
-          if (check) body.push({ kind: "check", group, number, check });
-        } else body.push({ kind: "planned", group, number, text: item.text });
+        const check = CHECKS.get(item.check);
+        if (check)
+          body.push({
+            kind: "check",
+            group,
+            number: `${group}.${n + 1}`,
+            check,
+          });
       });
       if (body.length && section.title)
         lines.push({ kind: "section", number: group, title: section.title });
@@ -61,12 +62,13 @@
   const areas = SUITE.spec
     .map((area) => ({ area, lines: linesOf(area) }))
     .filter(({ lines }) => lines.length);
-  // Whether a line shows with the default filters.
-  const initial = (item: Line) =>
-    item.kind === "planned" ||
-    (item.kind === "check" && graded(item.check.level));
-  const sectionOn = (lines: Line[], group: string) =>
-    lines.some((l) => l.kind !== "section" && l.group === group && initial(l));
+  const sectionOn = (lines: Line[], group?: string) =>
+    lines.some(
+      (l) =>
+        l.kind === "check" &&
+        (!group || l.group === group) &&
+        graded(l.check.level),
+    );
 
   const table = "w-full min-w-(--table) table-fixed text-[13px]";
   // The case names stay put while the agents scroll sideways. On phones the
@@ -358,7 +360,7 @@
     <section
       id={`area-${area.number}`}
       data-area={area.number}
-      data-off={lines.some(initial) ? undefined : ""}
+      data-off={sectionOn(lines) ? undefined : ""}
       class="area mt-10 border-t border-line pt-10 sm:pt-12"
     >
       <h2
@@ -450,25 +452,6 @@
                     </th>
                   </tr>
                 </tbody>
-              {:else if item.kind === "planned"}
-                <tbody data-kind="planned" data-group={item.group}>
-                  <tr class="border-t border-line">
-                    <th
-                      colspan={AGENTS.length + 1}
-                      class="py-2.5 text-left font-normal"
-                    >
-                      <div class={[full, "text-faint"]}>
-                        {@render number(item.number)}
-                        <span class="[overflow-wrap:anywhere]">
-                          <Prose text={item.text} />
-                        </span>
-                        <span class="text-xs whitespace-nowrap">
-                          · planned
-                        </span>
-                      </div>
-                    </th>
-                  </tr>
-                </tbody>
               {:else}
                 {@const check = item.check}
                 <tbody
@@ -529,6 +512,9 @@
                           data-harness={agent}
                           data-text={cell.text}
                           data-tone={cell.tone}
+                          data-incomplete={cell.rows.some((r) =>
+                            incomplete(r.result),
+                          ) || undefined}
                           class={[
                             "p-0 shadow-[inset_0_0_0_1px_var(--bg)]",
                             BOX[cell.tone],

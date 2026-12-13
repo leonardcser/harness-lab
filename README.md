@@ -59,7 +59,7 @@ study.
   The live page selects the profiles independently. Use complete, non-smoke
   runs from clean measured commits.
   Then run `bun run freeze bench` in `web/` to keep older links working.
-- **Suite:** import two matching full exports as described below.
+- **Suite:** import both full exports as described below.
 
 ### Manual Suite refresh
 
@@ -83,8 +83,15 @@ bun run build
 
 The import verifies both exports before freezing the previous page. It keeps
 the primary in `data/suite/ID.json` and the repeat in `data/suite/ID/repeat.json`.
-The site build verifies the pair again. Only the primary drives the charts.
-Investigate any disagreement instead of picking the better run.
+The site build verifies the pair again. If the observations disagree, the
+cell shows both, marked unstable. It contributes to neither scores nor common
+coverage.
+
+Import reports gains and losses against the latest verified pair. Each fully
+graded harness/check/variant counts once. Gains cannot offset losses. Import
+pauses if a harness disappears or losses reach 5% overall or 10% for one
+harness. Only after reviewing an intentional change, repeat the import with
+`--accept-coverage-change`. This cannot bypass pair or evidence validation.
 
 ## License
 

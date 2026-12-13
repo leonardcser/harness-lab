@@ -16,7 +16,7 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { loadRegistry, loadReviews, requireHarnesses } from "./harnesses";
 import { quickResults, validateQuick } from "./quick";
-import { verifySuite, type Export } from "./verify-suite";
+import { loadSuite } from "./verify-suite";
 
 // The format of the codebase data that src/codebase/data.ts reads: FORMAT in
 // codebase/data.py.
@@ -114,15 +114,13 @@ async function suite() {
     throw new Error(
       `No suite export ${id ?? ""} in ${data}suite. Use bun scripts/import-suite.ts ID PRIMARY.json REPEAT.json`,
     );
-  const suite: Export = await Bun.file(`${data}suite/${id}.json`).json();
-  const repeat = Bun.file(`${data}suite/${id}/repeat.json`);
-  const verified = (await repeat.exists())
-    ? verifySuite(suite, await repeat.json())
-    : null;
-  // Only the two historical releases predate paired exports.
-  if (!verified && !["2026-11-25", "2026-11-27"].includes(id))
-    throw new Error(`Missing ${id}/repeat.json. Import both Suite exports.`);
-  files.set("suite.json", { ...suite, id, verified });
+  const { suite, pair } = await loadSuite(`${data}suite`, id);
+  files.set("suite.json", {
+    ...suite,
+    id,
+    rows: pair?.rows ?? suite.rows,
+    verified: pair?.verified ?? null,
+  });
   home.suite = {
     date: String(suite.run.started).slice(0, 10),
     checks: suite.checks.length,

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import type { Suite } from "../src/suite/suite";
+import type { Row, Suite } from "../src/suite/suite";
+import { graded as isGraded, incomplete } from "../src/suite/summary";
 
 export type Export = Omit<Suite, "id"> & {
   run: Suite["run"] & { finished: string; source_sha256: string };
@@ -35,7 +36,7 @@ function verdicts(data: Export) {
       for (const item of section.cases)
         if (item.status === "done" && !checks.has(item.check))
           throw new Error(`Missing check ${item.check}`);
-  const seen = new Map<string, string>();
+  const seen = new Map<string, Row>();
   for (const r of data.rows) {
     const key = [r.harness, r.api, r.tools, r.case, r.check].join("/");
     const variant = `${r.check}/${r.variant}`;
@@ -53,14 +54,7 @@ function verdicts(data: Export) {
       )
     )
       throw new Error(`Invalid or duplicate suite result: ${key}`);
-    seen.set(
-      key,
-      JSON.stringify([
-        r.variant,
-        r.result,
-        r.result === "label" ? r.summary : null,
-      ]),
-    );
+    seen.set(key, r);
     variants.delete(variant);
     if (r.result !== "skip") agents.delete(r.harness);
   }
@@ -83,7 +77,83 @@ export function verifySuite(first: Export, repeat: Export) {
   if (!(Date.parse(first.run.finished) <= Date.parse(repeat.run.started)))
     throw new Error("Expected two sequential runs, primary first");
   if (a.size !== b.size) throw new Error("Suite row counts differ");
-  for (const [key, value] of a)
-    if (b.get(key) !== value) throw new Error(`Suite verdict differs: ${key}`);
-  return a.size;
+  const rows: Row[] = [];
+  let unstable = 0;
+  for (const [key, left] of a) {
+    const right = b.get(key);
+    if (!right || left.variant !== right.variant)
+      throw new Error(`Suite row identity differs: ${key}`);
+    if (
+      left.result === right.result &&
+      (left.result !== "label" || left.summary === right.summary)
+    ) {
+      rows.push(left);
+      continue;
+    }
+    unstable++;
+    rows.push({
+      ...left,
+      result: "unstable",
+      summary: "unstable",
+      detail: `First run: ${observation(left)}. Repeat: ${observation(right)}.`,
+    });
+  }
+  return { rows, verified: { matched: rows.length - unstable, unstable } };
+}
+
+export async function loadSuite(dir: string, id: string) {
+  const suite: Export = await Bun.file(`${dir}/${id}.json`).json();
+  const repeat = Bun.file(`${dir}/${id}/repeat.json`);
+  if (await repeat.exists())
+    return { suite, pair: verifySuite(suite, await repeat.json()) };
+  // Only the two historical releases predate paired exports.
+  if (!["2026-11-25", "2026-11-27"].includes(id))
+    throw new Error(`Missing ${id}/repeat.json. Import both Suite exports.`);
+  return { suite, pair: null };
+}
+
+// One fully graded variant per harness, regardless of routes or case count.
+function coverage(rows: Row[]) {
+  const graded = new Set<string>();
+  const partial = new Set<string>();
+  for (const r of rows) {
+    const key = `${r.harness}/${r.check}/${r.variant}`;
+    if (incomplete(r.result)) partial.add(key);
+    if (isGraded(r.result)) graded.add(key);
+  }
+  for (const key of partial) graded.delete(key);
+  return graded;
+}
+
+export function compareCoverage(previous: Row[], current: Row[]) {
+  const before = coverage(previous),
+    after = coverage(current);
+  const lost = [...before].filter((key) => !after.has(key)).sort();
+  const gained = after.size - before.size + lost.length;
+  const agents = new Set(current.map((r) => r.harness));
+  const alerts: string[] = [];
+  // New coverage must not mask losses on existing variants.
+  if (lost.length && lost.length >= before.size * 0.05)
+    alerts.push(`overall: lost ${lost.length}/${before.size}`);
+  for (const id of new Set(previous.map((r) => r.harness))) {
+    if (!agents.has(id)) {
+      alerts.push(`${id}: missing harness`);
+      continue;
+    }
+    const belongs = (key: string) => key.startsWith(`${id}/`);
+    const missing = lost.filter(belongs).length;
+    if (!missing) continue;
+    const total = [...before].filter(belongs).length;
+    if (missing >= total * 0.1) alerts.push(`${id}: lost ${missing}/${total}`);
+  }
+  return { gained, lost, alerts };
+}
+
+function observation(row: Row) {
+  const summary =
+    row.summary && row.summary !== row.result ? ` (${row.summary})` : "";
+  return `${row.result}${summary}${row.detail ? `: ${row.detail}` : ""}`.replace(
+    /\.$/,
+    "",
+  );
 }

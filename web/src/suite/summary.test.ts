@@ -1,6 +1,31 @@
 import { expect, test } from "bun:test";
 import { common, summarize } from "./summary";
-import { AGENTS, CELLS, SUITE, summaryOf } from "./suite";
+import { AGENTS, CELLS, SUITE, cellOf, summaryOf } from "./suite";
+
+test("a skipped route prevents a pass without hiding a finding", () => {
+  const row = SUITE.rows[0]!;
+  const skip = { ...row, result: "skip" as const };
+  const partial = cellOf([{ ...row, result: "pass" }, skip]);
+  expect(partial.tone).toBe("none");
+  expect(partial.text).toBe("partial");
+  const finding = cellOf([{ ...row, result: "fail" }, skip]);
+  expect(finding.tone).toBe("fail");
+  expect(finding.text).toStartWith("partial:");
+});
+
+test("a disagreement excludes the entire variant without hiding other routes", () => {
+  const row = SUITE.rows[0]!;
+  const cell = cellOf([
+    { ...row, result: "fail" },
+    { ...row, result: "unstable" },
+  ]);
+  expect(cell.tone).toBe("unstable");
+  expect(cell.rows).toHaveLength(2);
+  expect(common(["pass", cell.tone])).toBe(false);
+  const summary = summarize([{ check: "c", tone: cell.tone }]);
+  expect(summary.count.tested).toBe(0);
+  expect(summary.problems.size).toBe(0);
+});
 
 test("coverage counts each graded check variant once across cases and routes", () => {
   const graded = new Set(
@@ -13,7 +38,24 @@ test("coverage counts each graded check variant once across cases and routes", (
         graded.has(r.check) &&
         ["pass", "fail", "gap"].includes(r.result),
     );
-    const keys = new Set(measured.map((r) => `${r.check}/${r.variant}`));
+    const skipped = new Set(
+      SUITE.rows
+        .filter((r) => r.harness === id && r.result === "skip")
+        .map((r) => `${r.check}/${r.variant}`),
+    );
+    const unstable = new Set(
+      SUITE.rows
+        .filter((r) => r.harness === id && r.result === "unstable")
+        .map((r) => `${r.check}/${r.variant}`),
+    );
+    const keys = new Set(
+      measured
+        .filter((r) => !unstable.has(`${r.check}/${r.variant}`))
+        .filter(
+          (r) => r.result !== "pass" || !skipped.has(`${r.check}/${r.variant}`),
+        )
+        .map((r) => `${r.check}/${r.variant}`),
+    );
     expect(summaryOf(id, CELLS).count.tested).toBe(keys.size);
   }
 });

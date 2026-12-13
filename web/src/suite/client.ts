@@ -22,21 +22,18 @@ const variants = all("tr.variant").map((row) => ({
   cells: all("td[data-harness]", row).map(({ dataset }) => ({
     agent: dataset.harness!,
     tone: dataset.tone as Tone,
+    incomplete: "incomplete" in dataset,
     text: dataset.text!,
   })),
 }));
 
 /** Mark what the filters hide: levels, rows where the shown agents agree, and
- * what is left empty by that. The planned cases show only unfiltered. */
+ * what is left empty by that. */
 function filter() {
   const levels = new Set(
     levelBoxes.filter((box) => box.checked).map((box) => box.dataset.level),
   );
   const differs = differsBox.checked;
-  const filtered =
-    differs ||
-    commonBox.checked ||
-    levelBoxes.some((box) => !box.checked && "graded" in box.dataset);
   const hide = new Set(
     (document.documentElement.dataset.hide ?? "").split(" "),
   );
@@ -48,7 +45,8 @@ function filter() {
     const off =
       !shown.length ||
       !levels.has(level) ||
-      (commonBox.checked && !common(shown.map((c) => c.tone))) ||
+      (commonBox.checked &&
+        !common(shown.map((c) => (c.incomplete ? "none" : c.tone)))) ||
       (differs && new Set(shown.map((c) => c.text)).size <= 1);
     row.toggleAttribute("data-off", off);
     if (off) continue;
@@ -78,13 +76,9 @@ function filter() {
         group(id!).head = body;
         continue;
       }
-      const off =
-        kind === "planned"
-          ? filtered
-          : !levels.has(body.dataset.level) ||
-            all("tr.variant", body).every((row) =>
-              row.hasAttribute("data-off"),
-            );
+      const off = all("tr.variant", body).every((row) =>
+        row.hasAttribute("data-off"),
+      );
       body.toggleAttribute("data-off", off);
       if (!off) group(id!).any = any = true;
     }

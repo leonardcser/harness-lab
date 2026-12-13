@@ -64,9 +64,12 @@
       {#if SUITE.verified}
         <p>
           We ran the full suite twice in sequence with the same code, harness
-          versions and checks. All {SUITE.verified.toLocaleString("en")} verdicts
-          matched, including skips and descriptive labels. Timing and diagnostic text
-          can differ.
+          versions and checks. {SUITE.verified.matched.toLocaleString("en")} verdicts
+          matched and {SUITE.verified.unstable.toLocaleString("en")} were unstable.
+          We compare results and descriptive labels, not timings or diagnostic text.
+          If any case in a variant disagrees, that harness's cell is
+          <strong>unstable</strong>. Open it to see both observations. It counts
+          toward neither scores nor common coverage.
         </p>
       {/if}
     </div>
@@ -86,13 +89,13 @@
             </span>
             <span class="min-w-0 flex-1">{area.title}</span>
             <span class="text-xs text-faint tabular-nums">
-              {all.filter((c) => c.status === "done").length} of {all.length}
+              {all.length} checks
             </span>
           </li>
         {/each}
       </ol>
       <p class="mt-4 leading-relaxed text-muted">
-        Cases checked, of all cases in the area. Read the spec in <a
+        Read the grading rules in <a
           class="link"
           href={`${REPO}/blob/${SUITE.run.commit ?? "main"}/SPEC.md`}
         >
@@ -226,8 +229,8 @@ uv run python -m harness_suite run --check all --output results/first
 uv run python -m harness_suite run --check all --output results/repeat
 uv run python dev/compare.py results/first results/repeat</pre>
     <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-      A harness failure can return exit code 1. Suite errors, incomplete runs or
-      different verdicts block release. See the <a
+      A harness failure or a difference between runs can return exit code 1.
+      Suite errors, incomplete runs and mismatched plans block release. See the <a
         class="link"
         href={`${REPO}/blob/main/docs/running.md`}
       >

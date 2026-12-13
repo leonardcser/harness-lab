@@ -81,7 +81,6 @@ const early = `(() => {
           autocomplete="off"
           checked={GRADED.includes(level)}
           data-level={level}
-          data-graded={GRADED.includes(level) ? "" : undefined}
         />
         {level}
       </label>
@@ -122,8 +121,9 @@ const early = `(() => {
       <span>{AGENTS.length} harnesses</span>
       <span>{CASES.toLocaleString("en")} cases</span>
       {SUITE.verified && (
-        <span title={`${SUITE.verified.toLocaleString("en")} verdicts matched`}>
-          2 matching runs
+        <span title="Two sequential runs. Unstable verdicts are not scored.">
+          {SUITE.verified.matched.toLocaleString("en")} matched ·{" "}
+          {SUITE.verified.unstable.toLocaleString("en")} unstable
         </span>
       )}
       <Sources

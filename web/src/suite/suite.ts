@@ -9,7 +9,14 @@ import { releaseUrl as linkToRelease } from "../lib/harness-links";
 /** How strict a check is, written as a rule about the agent. */
 export type Level = "required" | "recommended" | "optional" | "info";
 export type Result =
-  "pass" | "fail" | "gap" | "unsupported" | "label" | "skip" | "error";
+  | "pass"
+  | "fail"
+  | "gap"
+  | "unsupported"
+  | "label"
+  | "skip"
+  | "error"
+  | "unstable";
 
 export type Check = {
   id: string;
@@ -34,11 +41,8 @@ export type Row = {
   detail: string;
 };
 
-/** One case of the spec: a check the suite measures, or a planned or
- * unmeasurable case, with its text. */
 export type SpecCase =
-  | { status: "done"; check: string }
-  | { status: "planned" | "out of scope"; text: string };
+  { status: "done"; check: string } | { status: "out of scope"; text: string };
 export type SpecSection = { number: string; title: string; cases: SpecCase[] };
 /** An area of SPEC.md, such as "5 MCP", with its sections. */
 export type SpecArea = {
@@ -51,7 +55,7 @@ export type SpecArea = {
 export type Suite = {
   /** The name of the run, such as its date. */
   id: string;
-  verified?: number | null;
+  verified?: { matched: number; unstable: number } | null;
   run: {
     started: string;
     commit: string | null;
@@ -132,19 +136,15 @@ export const GRADED: Level[] = LEVELS.map((l) => l.level).filter(
 /** Each check by its ID. */
 export const CHECKS = new Map(SUITE.checks.map((c) => [c.id, c]));
 
-/** The cases of a section that the site shows: those the suite checks and
- * those it plans, not those no black-box test can see. */
 export const shownCases = (section: SpecSection) =>
-  section.cases.filter((c) => c.status !== "out of scope");
+  section.cases.filter((c) => c.status === "done");
 
 /** Each check's number on the site, such as "3.2.1". */
 export const NUMBERS = new Map<string, string>(
   SUITE.spec.flatMap((area) =>
     area.sections.flatMap((section) =>
-      shownCases(section).flatMap((item, n) =>
-        item.status === "done"
-          ? [[item.check, `${section.number}.${n + 1}`] as [string, string]]
-          : [],
+      shownCases(section).map(
+        (item, n) => [item.check, `${section.number}.${n + 1}`] as const,
       ),
     ),
   ),
@@ -152,8 +152,7 @@ export const NUMBERS = new Map<string, string>(
 const ORDER = [...NUMBERS.keys()];
 const order = (check: Check) => ORDER.indexOf(check.id);
 
-export type Tone =
-  "pass" | "fail" | "gap" | "unsupported" | "label" | "error" | "none";
+export type Tone = Exclude<Result, "skip"> | "none";
 
 /** The state of one cell: the rows of one variant on one agent, joined. */
 export type Cell = {
@@ -170,9 +169,21 @@ function summaries(rows: Row[]): Set<string> {
 }
 
 export function cellOf(rows: Row[]): Cell {
+  if (rows.some((r) => r.result === "unstable"))
+    return { tone: "unstable", text: "unstable", rows };
   const measured = rows.filter((r) => r.result !== "skip");
-  const cell = (tone: Tone, text: string): Cell => ({ tone, text, rows });
+  const partial = measured.length > 0 && measured.length < rows.length;
+  const cell = (tone: Tone, text: string): Cell => ({
+    tone,
+    text: partial ? `partial: ${text}` : text,
+    rows,
+  });
   if (!measured.length) return cell("none", "not measured");
+  if (
+    partial &&
+    !measured.some((r) => ["error", "fail", "gap"].includes(r.result))
+  )
+    return { tone: "none", text: "partial", rows };
   if (measured.every((r) => r.result === "label")) {
     const labels = summaries(measured);
     return cell("label", labels.size === 1 ? measured[0]!.summary : "varies");
@@ -267,7 +278,11 @@ export function outcomesOf(rows: Row[]): Outcome[] {
   // A check that every scenario feeds also says which scenario ran.
   const named = new Set(rows.map((r) => r.case)).size > 1;
   for (const row of rows) {
-    const key = JSON.stringify([row.result, row.summary]);
+    const key = JSON.stringify([
+      row.result,
+      row.summary,
+      row.result === "unstable" ? row.detail : null,
+    ]);
     const place = [
       named ? row.case : "",
       PLACE_API[row.api],
@@ -292,6 +307,7 @@ export const BOX: Record<Tone, string> = {
   fail: "bg-remove/14 text-remove font-medium",
   error: "bg-remove/14 text-remove italic",
   gap: "bg-gap/15 text-gap",
+  unstable: "bg-gap/10 text-gap font-medium",
   unsupported: "bg-soft text-faint",
   label: "bg-accent/8 text-fg dark:bg-accent/16",
   none: "text-faint",
@@ -306,6 +322,7 @@ export const cellAt = (check: Check, variant: string, agent: string): Cell =>
 
 // A case's own result, as the tone of its box; worst first.
 export const SEVERITY: Result[] = [
+  "unstable",
   "fail",
   "error",
   "gap",
@@ -315,8 +332,9 @@ export const SEVERITY: Result[] = [
   "skip",
 ];
 // Results whose detail, the reason, gets a block of its own.
-export const PROBLEMS: Result[] = ["fail", "error", "gap"];
+export const PROBLEMS: Result[] = ["fail", "error", "gap", "unstable"];
 export const RESULT_TONE: Record<Result, Tone> = {
+  unstable: "unstable",
   fail: "fail",
   error: "error",
   gap: "gap",
