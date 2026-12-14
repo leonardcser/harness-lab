@@ -32,7 +32,7 @@
     "Anthropic tool call IDs are unique and tool results come first in their message.",
     "Anthropic thinking and redacted_thinking blocks in a tool loop come back unchanged and in order, with their signatures.",
     "Responses reasoning items come back with their encrypted content.",
-    "Chat reasoning_content in a tool loop comes back as it came, as DeepSeek, Kimi, GLM and MiniMax require.",
+    "For Chat thinking models that require replay, reasoning_content comes back unchanged during a tool loop.",
     "Tool names match the API's pattern and Anthropic's are unique, Anthropic allows at most four cache breakpoints, and text blocks are not empty.",
   ];
 </script>
@@ -106,8 +106,8 @@
   </Section>
 
   <Section
-    title="Real API rules"
-    description="We check outgoing requests against these API rules. Deliberately malformed inputs are judged by their own check."
+    title="API compatibility rules"
+    description="The local provider checks selected rules. A pass does not guarantee acceptance by a live provider. Deliberately malformed inputs are judged by their own check."
   >
     <ul class="max-w-2xl space-y-2 text-sm leading-relaxed text-muted">
       {#each RULES as rule (rule)}

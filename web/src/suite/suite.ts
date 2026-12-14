@@ -106,7 +106,7 @@ export const LEVELS: { level: Level; title: string; description: string }[] = [
     level: "required",
     title: "Required",
     description:
-      "Rules every harness must follow, such as: a tool runs once, every result comes back, every request is one the real API accepts. Each check passes or fails.",
+      "Core requirements include running a tool once, returning its result and following the local provider's compatibility rules. Each measured check passes or fails.",
   },
   {
     level: "recommended",
