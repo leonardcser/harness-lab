@@ -1,4 +1,5 @@
 name = "Cline CLI"
+tag_prefix = "cli-v"
 repo = "https://github.com/cline/cline"
 hue = 137.5
 mark_source = "https://github.com/cline/cline/blob/d92f9393acec3f7f6d8b2bdf59f2c7e1d23ccb87/assets/branding/cline-app-icon.svg"

@@ -1,4 +1,5 @@
 name = "DeepSeek Harness"
+tag_prefix = "dsh-v"
 repo = "https://github.com/deepseek-ai/deepseek-harness"
 hue = 52.5
 mark_source = "https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/apps/web/public/favicon.svg"

@@ -1,0 +1,4 @@
+name = "Continue CLI"
+release_base = "https://www.npmjs.com/package/@continuedev/cli/v/"
+repo = "https://github.com/continuedev/continue"
+mark_source = "https://raw.githubusercontent.com/continuedev/continue/5522c6f/docs/logo/dark.svg"

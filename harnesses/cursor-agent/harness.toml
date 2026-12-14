@@ -1,0 +1,3 @@
+name = "Cursor Agent"
+repo = "https://cursor.com/cli"
+mark_source = "https://cursor.com/marketing-static/favicon-light.svg"

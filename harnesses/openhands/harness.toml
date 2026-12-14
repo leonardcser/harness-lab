@@ -1,0 +1,4 @@
+name = "OpenHands CLI"
+tag_prefix = ""
+repo = "https://github.com/OpenHands/OpenHands-CLI"
+mark_source = "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/openhands.svg"

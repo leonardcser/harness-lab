@@ -20,9 +20,23 @@ export async function loadRegistry(dir: string) {
   for (const id of ids) {
     if (!ID.test(id)) throw new Error(`Invalid harness ID: ${id}`);
     const path = join(dir, id, "harness.toml");
-    const { name, repo, light, dark, hue } = Bun.TOML.parse(
-      await Bun.file(path).text(),
-    ) as Record<string, unknown>;
+    const {
+      name,
+      repo,
+      light,
+      dark,
+      hue,
+      tag_prefix: tagPrefix = "v",
+      release_base: releaseBase,
+    } = Bun.TOML.parse(await Bun.file(path).text()) as Record<string, unknown>;
+    if (typeof tagPrefix !== "string")
+      throw new Error(`${path}: tag_prefix must be a string`);
+    if (
+      releaseBase !== undefined &&
+      releaseBase !== false &&
+      !https(releaseBase)
+    )
+      throw new Error(`${path}: release_base must be an HTTPS URL or false`);
     if (typeof name !== "string" || !name.trim() || !https(repo))
       throw new Error(`${path}: expected a name and an HTTPS repository URL`);
     const custom = light !== undefined || dark !== undefined;
@@ -51,7 +65,7 @@ export async function loadRegistry(dir: string) {
     const color = custom
       ? `light-dark(${light}, ${dark})`
       : `oklch(var(--study-color-lightness) 0.15 ${hue ?? (hash >>> 0) % 360})`;
-    harnesses.push({ id, name, repo, color });
+    harnesses.push({ id, name, repo, color, tagPrefix, releaseBase });
   }
   return { ids: new Set(ids), harnesses, marks };
 }

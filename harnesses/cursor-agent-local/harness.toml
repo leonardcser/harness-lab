@@ -1,0 +1,4 @@
+name = "Cursor Agent Local"
+release_base = false
+repo = "https://cursor.com/cli"
+mark_source = "https://cursor.com/marketing-static/favicon-light.svg"

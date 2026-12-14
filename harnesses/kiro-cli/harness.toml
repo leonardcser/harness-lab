@@ -1,0 +1,3 @@
+name = "Kiro CLI"
+repo = "https://kiro.dev/cli/"
+mark_source = "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/kiro.svg"

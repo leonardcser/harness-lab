@@ -27,7 +27,11 @@ bun run dev      # or: build, preview, lint, test
 ## Add or update a harness
 
 Add or edit `harnesses/<id>/harness.toml` (`name`, `repo`) and `mark.svg`. Keep
-the ID stable. To include that ID in a comparison:
+the ID stable. Release links default to GitHub tags starting with `v`. Set
+`tag_prefix` for other tags (including `""`), or `release_base` to an HTTPS URL
+followed by the version, or `false` when no versioned pages exist.
+
+To include that ID in a comparison:
 
 - **Harnesses:** Add or update `web/src/harnesses/reviews/<id>.ts`.
 - **Codebase:** Set the branch in `codebase/harnesses/<id>.toml`.

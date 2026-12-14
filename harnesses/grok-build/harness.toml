@@ -1,0 +1,4 @@
+name = "Grok Build"
+release_base = false
+repo = "https://github.com/xai-org/grok-build"
+mark_source = "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/grok.svg"

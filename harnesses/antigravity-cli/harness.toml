@@ -1,3 +1,4 @@
 name = "Antigravity CLI"
+tag_prefix = ""
 repo = "https://github.com/google-antigravity/antigravity-cli"
 mark_source = "https://antigravity.google/favicon.svg"
