@@ -97,6 +97,16 @@ pauses if a harness disappears or losses reach 5% overall or 10% for one
 harness. Only after reviewing an intentional change, repeat the import with
 `--accept-coverage-change`. This cannot bypass pair or evidence validation.
 
+## Test one harness or compare two locally
+
+For local A/B testing you only need the runner of interest. Add recipes A and B
+there. Use `uv run python -m harness_suite run --harness A --harness B --check all`
+in Suite, or `uv run bench.py run A B` in Resource Bench's `bench/` on a prepared
+host. See each runner's setup instructions. Omit B for one harness.
+
+Selected runs are local comparisons only. Publish one complete campaign per
+study. New harnesses join the measured tables at the next refresh.
+
 ## License
 
 [MIT](LICENSE)

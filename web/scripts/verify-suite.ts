@@ -3,7 +3,11 @@ import type { Row, Suite } from "../src/suite/suite";
 import { graded as isGraded, incomplete } from "../src/suite/summary";
 
 export type Export = Omit<Suite, "id"> & {
-  run: Suite["run"] & { finished: string; source_sha256: string };
+  run: Suite["run"] & {
+    finished: string;
+    source_sha256: string;
+    selection?: string[];
+  };
 };
 
 // Compare the same identities as harness-suite/dev/compare.py. Row order,
@@ -19,6 +23,8 @@ function verdicts(data: Export) {
   )
     throw new Error("Expected a finished full suite run from a clean commit");
   const agents = new Set(Object.keys(data.harnesses));
+  if (data.run.selection !== undefined)
+    throw new Error("Selected Suite runs are for local comparison only");
   for (const id of agents) {
     if (
       !data.harnesses[id]?.version ||

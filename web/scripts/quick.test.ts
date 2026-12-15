@@ -1,5 +1,34 @@
 import { expect, test } from "bun:test";
-import { quickResults, validateQuick } from "./quick";
+import { quickResults, validateQuick, validateSnapshot } from "./quick";
+
+test("Quick publication requires fleet coverage and complete groups", async () => {
+  const dir = new URL(
+    "../../data/bench-quick/2026-12-13-quick-2/",
+    import.meta.url,
+  );
+  const manifest = await Bun.file(new URL("manifest.json", dir)).json();
+  const summary = await Bun.file(new URL("summary.json", dir)).json();
+  validateSnapshot(manifest, summary);
+  manifest.config.subset = true;
+  expect(() => validateSnapshot(manifest, summary)).toThrow("fleet-wide");
+  manifest.config.subset = false;
+  const first = manifest.config.plan[0];
+  const image = manifest.config.images.agents[first.agent];
+  const install = image.install_command;
+  image.install_command = "COPY local /usr/bin/local";
+  expect(() => validateSnapshot(manifest, summary)).toThrow("image");
+  image.install_command = install;
+  const repeat = first.repeat;
+  first.repeat = 10;
+  expect(() => validateSnapshot(manifest, summary)).toThrow("sample");
+  first.repeat = repeat;
+  summary.groups[0].metrics.first_request_seconds.n = 9;
+  expect(() => validateSnapshot(manifest, summary)).toThrow("group");
+  summary.groups.shift();
+  expect(() => validateSnapshot(manifest, summary)).toThrow(
+    "Missing Quick group",
+  );
+});
 
 test("all installs use the same directory scope", () => {
   const config = {

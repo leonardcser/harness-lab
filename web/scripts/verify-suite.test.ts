@@ -52,6 +52,13 @@ function run(hour: number): Export {
   };
 }
 
+test("a matching local selection cannot replace a complete campaign", () => {
+  const a = run(1),
+    b = run(2);
+  a.run.selection = b.run.selection = ["a"];
+  expect(() => verifySuite(a, b)).toThrow("local");
+});
+
 test("coverage counts variants once and reports isolated losses without blocking", () => {
   const rows = Array.from({ length: 100 }, (_, i) => ({
     ...run(1).rows[0]!,

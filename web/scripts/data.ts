@@ -15,7 +15,7 @@
 // as for a build, it is an error.
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { loadRegistry, loadReviews, requireHarnesses } from "./harnesses";
-import { quickResults, validateQuick } from "./quick";
+import { quickResults, validateSnapshot } from "./quick";
 import { loadSuite } from "./verify-suite";
 
 // The format of the codebase data that src/codebase/data.ts reads: FORMAT in
@@ -115,6 +115,7 @@ async function suite() {
       `No suite export ${id ?? ""} in ${data}suite. Use bun scripts/import-suite.ts ID PRIMARY.json REPEAT.json`,
     );
   const { suite, pair } = await loadSuite(`${data}suite`, id);
+  requireHarnesses(registry.ids, Object.keys(suite.harnesses), "Suite");
   files.set("suite.json", {
     ...suite,
     id,
@@ -197,29 +198,16 @@ async function bench() {
       .map((entry) => entry.name)
       .sort()
       .reverse();
-    for (const id of ids) {
-      const manifestFile = Bun.file(`${dir}${id}/manifest.json`);
-      const summaryFile = Bun.file(`${dir}${id}/summary.json`);
-      if (!(await manifestFile.exists()) || !(await summaryFile.exists()))
-        continue;
-      const manifest = await manifestFile.json();
-      const summary = await summaryFile.json();
-      if (
-        !summary.planned ||
-        summary.planned !== manifest.config.plan.length ||
-        summary.finished !== summary.planned ||
-        !manifest.commit ||
-        manifest.config.smoke ||
-        manifest.config.subset !== false ||
-        manifest.config.profile !== "quick"
-      )
-        continue;
+    const id = ids[0];
+    if (id) {
+      const manifest = await Bun.file(`${dir}${id}/manifest.json`).json();
+      const summary = await Bun.file(`${dir}${id}/summary.json`).json();
+      validateSnapshot(manifest, summary);
       requireHarnesses(
         registry.ids,
         Object.keys(manifest.config.versions),
         "Quick benchmark",
       );
-      validateQuick(manifest.config);
       quick = {
         id,
         manifest: TRIM["manifest.json"](manifest),
@@ -228,7 +216,6 @@ async function bench() {
           ...quickResults(manifest.config.plan, summary.runs, summary.groups),
         },
       };
-      break;
     }
   }
   files.set("bench/quick.json", quick);
