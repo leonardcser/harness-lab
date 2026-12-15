@@ -16,7 +16,9 @@
     tickLabel,
     format,
     unit,
+    ranges = false,
   }: {
+    ranges?: boolean;
     rows: DotRow[];
     labels: string[];
     scale: (value: number) => number;
@@ -29,7 +31,11 @@
   const describe = (row: DotRow) =>
     row.values
       .flatMap((stat, i) =>
-        stat ? [`${labels[i]} ${format(stat.median)}`] : [],
+        stat
+          ? [
+              `${labels[i]} ${format(stat.median)}${ranges && stat.n > 1 ? `, range ${format(stat.min)} to ${format(stat.max)}` : ""}`,
+            ]
+          : [],
       )
       .join(", ");
 </script>
@@ -96,7 +102,7 @@
 
 {#snippet cells(row: DotRow)}
   {@const points = row.values.flatMap((stat, i) =>
-    stat ? [{ i, x: scale(stat.median) }] : [],
+    stat ? [{ i, x: scale(stat.median), stat }] : [],
   )}
   {@const positions = points.map((p) => p.x)}
   <div class="relative mx-1.5 h-8">
@@ -108,7 +114,7 @@
       class="absolute inset-0 h-full w-full overflow-visible"
       aria-hidden="true"
     >
-      {#if positions.length > 1}
+      {#if !ranges && positions.length > 1}
         <line
           x1="{Math.min(...positions)}%"
           x2="{Math.max(...positions)}%"
@@ -118,8 +124,21 @@
           stroke-width="1.5"
         />
       {/if}
-      {#each points.toReversed() as point}
-        {@render marker(point.i, point.x)}
+      {#each points.toReversed() as { i, x, stat }}
+        {@const offset = ranges && points.length > 1 ? (i === 0 ? -7 : 7) : 0}
+        <g transform={`translate(0 ${offset})`}>
+          {#if ranges && stat.n > 1}
+            <line
+              x1="{scale(stat.min)}%"
+              x2="{scale(stat.max)}%"
+              y1="50%"
+              y2="50%"
+              stroke={i === 0 ? "var(--bar)" : "var(--muted)"}
+              stroke-width="2"
+            />
+          {/if}
+          {@render marker(i, x)}
+        </g>
       {/each}
     </svg>
   </div>

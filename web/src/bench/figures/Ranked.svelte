@@ -12,7 +12,9 @@
     note,
     series,
     unit,
+    ranges = false,
   }: {
+    ranges?: boolean;
     title: string;
     note?: string;
     series: { label: string; rows: Row[] }[];
@@ -35,7 +37,9 @@
     Math.max(
       1,
       ...shown.flatMap((r) =>
-        r.values.map((stat) => (stat?.median ?? 0) / divisor),
+        r.values.map((stat) =>
+          stat ? (ranges ? stat.max : stat.median) / divisor : 0,
+        ),
       ),
     ),
   );
@@ -46,6 +50,7 @@
   {#if shown.length}
     <Dots
       rows={shown}
+      {ranges}
       labels={series.map((s) => s.label)}
       scale={(value) => x(value / divisor)}
       ticks={x.ticks(4).map((tick) => tick * divisor)}

@@ -195,7 +195,7 @@ const archived = `(() => {
       title="Startup and installation"
       description={
         QUICK
-          ? "Startup and memory show medians of 10 runs. Hover or press and hold for details."
+          ? "Dots show medians. Lines show the range of 10 runs."
           : "Only warm headless startup was timed."
       }
     >
@@ -211,6 +211,7 @@ const archived = `(() => {
         <Ranked
           client:idle
           title="Memory at start"
+          ranges
           note="PSS before the first model reply."
           series={[{ label: "Median", rows: rows(cold, "pss_bytes") }]}
           unit="bytes"

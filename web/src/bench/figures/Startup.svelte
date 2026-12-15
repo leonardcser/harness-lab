@@ -20,7 +20,9 @@
   const domain = $derived([
     ...ticks,
     ...[headless, tui].flatMap((t) =>
-      [...t.warm, ...t.cold].map((r) => r.stat.median),
+      [...t.warm, ...t.cold]
+        .flatMap(({ stat }) => [stat.min, stat.max])
+        .filter((time) => time > 0),
     ),
   ]);
   const x = $derived(
@@ -36,6 +38,7 @@
     {#if rows.length}
       <Dots
         {rows}
+        ranges
         labels={["Warm start", "Cold start"]}
         scale={x}
         {ticks}
