@@ -44,7 +44,7 @@ const { date } = home.codebase;
   <div id="size">
     <Section
       title="Codebase size"
-      description="How much code is there? Switch to shares to compare the balance of source and tests across projects of different sizes."
+      description="Source and test code in lines or percentages."
     >
       <Comparison
         client:load
@@ -54,17 +54,14 @@ const { date } = home.codebase;
     </Section>
   </div>
   <div id="growth">
-    <Section
-      title="Growth"
-      description="Follow each project over time, or align the first commits to compare projects at the same age. Forks include inherited history."
-    >
+    <Section title="Growth" description="Lines of code by date or project age.">
       <Trend client:idle />
     </Section>
   </div>
   <div id="activity">
     <Section
       title="Recent activity"
-      description={`Weekly averages over the same 12 full weeks, ${period.start} to ${period.last}. A high commit count can reflect how a project merges changes.`}
+      description="Weekly averages over the last 12 full weeks."
     >
       <Comparison
         client:idle
@@ -76,7 +73,7 @@ const { date } = home.codebase;
   <div id="languages">
     <Section
       title="Languages"
-      description="Which languages make up each project? Hover or press and hold a bar for the breakdown."
+      description="Share of each codebase by language."
     >
       <Comparison
         client:idle
