@@ -1,0 +1,4 @@
+name = "Freehand"
+repo = "https://github.com/microsoft/FreeHand"
+release_base = "https://pypi.org/project/freehand-ai/"
+mark_source = "https://raw.githubusercontent.com/microsoft/FreeHand/main/src/freehand/web/favicon.svg"
