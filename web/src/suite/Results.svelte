@@ -19,6 +19,7 @@
     CHECKS,
     GRADED,
     NUMBERS,
+    PLACE_API,
     SUITE,
     BOX,
     CELLS,
@@ -139,11 +140,24 @@
 {/snippet}
 
 {#snippet box(cell: Cell)}
+  {@const routes =
+    cell.tone === "fail" || cell.tone === "gap"
+      ? [
+          ...new Set(
+            cell.rows
+              .filter((row) => row.result === cell.tone)
+              .map((row) => PLACE_API[row.api]),
+          ),
+        ].join(", ")
+      : ""}
   <div
-    class="flex h-8 min-w-0 items-center gap-1.5 px-2.5 text-xs"
-    title={cell.text}
+    class="flex h-8 min-w-0 flex-col justify-center px-2.5 text-xs leading-tight"
+    title={routes ? `${cell.text} · ${routes}` : cell.text}
   >
     <span class="truncate">{cell.text}</span>
+    {#if routes}
+      <span class="truncate text-[11px] font-normal text-muted">{routes}</span>
+    {/if}
   </div>
 {/snippet}
 

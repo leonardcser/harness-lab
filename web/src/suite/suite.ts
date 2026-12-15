@@ -262,7 +262,7 @@ export type Outcome = Pick<Row, "result" | "summary" | "detail"> & {
   example?: string;
 };
 
-const PLACE_API: Record<Row["api"], string> = {
+export const PLACE_API: Record<Row["api"], string> = {
   chat: "Chat",
   responses: "Responses",
   anthropic: "Anthropic",
