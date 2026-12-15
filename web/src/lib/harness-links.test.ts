@@ -9,7 +9,12 @@ test("benchmark and suite link the CLI package rather than the editor release", 
 });
 
 test("registry distinguishes unprefixed tags, package pages and unlinked builds", () => {
-  expect(releaseUrl("openhands", "1.16.0")).toEndWith("/releases/tag/1.16.0");
+  expect(releaseUrl("antigravity-cli", "1.5.29")).toEndWith(
+    "/releases/tag/1.5.29",
+  );
+  expect(releaseUrl("openhands", "1.16.0")).toBe(
+    "https://pypi.org/project/openhands/1.16.0",
+  );
   expect(releaseUrl("continue-cli", "1.5.47")).toBe(
     "https://www.npmjs.com/package/@continuedev/cli/v/1.5.47",
   );

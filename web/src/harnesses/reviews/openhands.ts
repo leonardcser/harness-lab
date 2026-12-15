@@ -7,7 +7,7 @@ export default {
   cells: {
     language: yes(
       "Python",
-      "OpenHands CLI uses the OpenHands Software Agent SDK.",
+      "OpenHands CLI is no longer actively maintained. The project recommends Agent Canvas, a separate app.",
     ),
     nativeBinary: no(),
     license: yes("MIT"),
